@@ -31,12 +31,12 @@ public class MainActivity extends AppCompatActivity implements PurchasingListene
 
     private WebView webView;
     private static final Set<String> SKUS = new HashSet<>(Arrays.asList(
-            "chips_pack_starter",
-            "chips_pack_bronze",
-            "chips_pack_popular",
-            "chips_pack_value",
-            "chips_pack_vip",
-            "chips_pack_emperor"
+            "pts_chips_starter",
+            "pts_chips_bronze",
+            "pts_chips_popular",
+            "pts_chips_value",
+            "pts_chips_vip",
+            "pts_chips_emperor"
     ));
 
     @SuppressLint("SetJavaScriptEnabled")
