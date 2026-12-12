@@ -406,8 +406,8 @@
         <div class="order-modal-card" style="border-color:#facc15; text-align:center;">
             <div class="modal-title" style="color:#facc15; justify-content:center;"><span>⚡ LOW BALANCE BOOST</span></div>
             <p style="font-size:12.5px; color:#cbd5e1; line-height:1.55; margin-bottom:12px;">Your virtual chip balance is running low! Refill instantly to keep trading, or claim free bonuses on the Option Chain.</p>
-            <button class="modal-btn" style="background:linear-gradient(135deg,#059669,#047857); margin-bottom:8px;" onclick="closeLowBalModal(); buyPack('chips_pack_starter');">🪙 50K Chips · $0.99 (Starter)</button>
-            <button class="modal-btn" style="background:linear-gradient(135deg,#2563eb,#1d4ed8); margin-bottom:8px;" onclick="closeLowBalModal(); buyPack('chips_pack_bronze');">🚀 300K Chips · $1.99 (Booster)</button>
+            <button class="modal-btn" style="background:linear-gradient(135deg,#059669,#047857); margin-bottom:8px;" onclick="closeLowBalModal(); buyPack('pts_chips_starter');">🪙 50K Chips · $0.99 (Starter)</button>
+            <button class="modal-btn" style="background:linear-gradient(135deg,#2563eb,#1d4ed8); margin-bottom:8px;" onclick="closeLowBalModal(); buyPack('pts_chips_bronze');">🚀 300K Chips · $1.99 (Booster)</button>
             <button class="modal-btn" style="background:#f59e0b; color:#1a1200; margin-bottom:8px;" onclick="closeLowBalModal(); goPage(3);">Open Chip Store</button>
             <button class="modal-btn" style="background:#1e293b;" onclick="closeLowBalModal();">Close / Claim Free Bonus</button>
         </div>
@@ -419,7 +419,7 @@
             <div style="font-size:40px; margin-bottom:4px;">👑</div>
             <div class="modal-title" style="color:#facc15; justify-content:center;"><span>UNLOCK GOD MODE INSTANTLY!</span></div>
             <p style="font-size:12.5px; color:#cbd5e1; line-height:1.55; margin-bottom:12px;">Get <b>10M Virtual Chips</b> and unlock <b>GOD MODE for life</b> — fire PUMP/DUMP shots, short sell, and trade with no order limit!</p>
-            <button class="modal-btn" style="background:linear-gradient(135deg,#fde68a,#f59e0b); color:#1a1200; margin-bottom:8px;" onclick="closeGodPromoModal(); buyPack('chips_pack_vip');">👑 Buy 10M Chips · $15</button>
+            <button class="modal-btn" style="background:linear-gradient(135deg,#fde68a,#f59e0b); color:#1a1200; margin-bottom:8px;" onclick="closeGodPromoModal(); buyPack('pts_chips_vip');">👑 Buy 10M Chips · $15</button>
             <button class="modal-btn" style="background:#2563eb; margin-bottom:8px;" onclick="closeGodPromoModal(); goPage(3);">View All Packs</button>
             <button class="modal-btn" style="background:#1e293b;" onclick="closeGodPromoModal();">Maybe Later</button>
         </div>
@@ -890,12 +890,12 @@
     const GAME_BONUS = 5000, GAMES_PER_AD = 5;     // +5K for every 5 completed games
 
     const CHIP_PACKS = [
-        { id: 'chips_pack_starter', name: 'Starter Pack',  usd: 0.99, chips: 50000,    tag: 'TRY IT' },
-        { id: 'chips_pack_bronze',  name: 'Booster Pack',  usd: 1.99, chips: 300000,   tag: 'GREAT START' },
-        { id: 'chips_pack_popular', name: 'Trader Pack',   usd: 5,    chips: 2000000,  tag: 'POPULAR' },
-        { id: 'chips_pack_value',   name: 'Pro Pack',      usd: 10,   chips: 5000000,  tag: 'PRO TRADER' },
-        { id: 'chips_pack_vip',     name: 'God Mode Pack', usd: 15,   chips: 10000000, tag: 'UNLOCKS GOD MODE' },
-        { id: 'chips_pack_emperor', name: 'Mega Pack',     usd: 60,   chips: 50000000, tag: 'BEST VALUE' }
+        { id: 'pts_chips_starter', name: 'Starter Pack',  usd: 0.99, chips: 50000,    tag: 'TRY IT' },
+        { id: 'pts_chips_bronze',  name: 'Booster Pack',  usd: 1.99, chips: 300000,   tag: 'GREAT START' },
+        { id: 'pts_chips_popular', name: 'Trader Pack',   usd: 5,    chips: 2000000,  tag: 'POPULAR' },
+        { id: 'pts_chips_value',   name: 'Pro Pack',      usd: 10,   chips: 5000000,  tag: 'PRO TRADER' },
+        { id: 'pts_chips_vip',     name: 'God Mode Pack', usd: 15,   chips: 10000000, tag: 'UNLOCKS GOD MODE' },
+        { id: 'pts_chips_emperor', name: 'Mega Pack',     usd: 60,   chips: 50000000, tag: 'BEST VALUE' }
     ];
 
     // ---------- NUMBER FORMATTING (global style: K, M, B) ----------
