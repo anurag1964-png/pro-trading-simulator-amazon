@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.protrading.simulator'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.protrading.simulator"
+        minSdk 24
+        targetSdk 36
+        versionCode 10001
+        versionName "1.1"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("release.jks")
+            storePassword System.getenv("KEYSTORE_PASS") ?: "playzone123"
+            keyAlias System.getenv("KEY_ALIAS") ?: "protrading"
+            keyPassword System.getenv("KEY_PASS") ?: "playzone123"
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.amazon.device:amazon-appstore-sdk:3.0.4'
+}

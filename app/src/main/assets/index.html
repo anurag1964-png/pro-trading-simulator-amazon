@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro Trading Simulator</title>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { background: radial-gradient(1200px 600px at 50% -10%, #12203a 0%, #06080d 60%); color: #d1d4dc; padding: 6px; display: flex; justify-content: center; overflow-x: hidden; min-height: 100vh; }
+        .container { width: 100%; max-width: 1200px; background: #131722; border: 1px solid #2a2e39; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.85), 0 0 0 1px rgba(56,189,248,0.05); overflow: hidden; position: relative; }
+        #fxCanvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 10001; }
+
+        .optr-progress-bar-wrap { background: linear-gradient(180deg, #0d1322, #0a0e18); border-bottom: 1px solid #1e293b; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; gap: 12px; }
+        .progress-track { flex: 1; background: #1e2433; height: 9px; border-radius: 5px; overflow: hidden; border: 1px solid #334155; box-shadow: inset 0 1px 3px rgba(0,0,0,0.6); }
+        .progress-fill { background: linear-gradient(90deg, #3b82f6, #facc15, #10b981); height: 100%; width: 0.5%; transition: width 0.4s ease; box-shadow: 0 0 10px rgba(250,204,21,0.45); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.82); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 9999; animation: fadeIn 0.18s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.94) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal-card, .order-modal-card, .rules-modal-card { animation: popIn 0.2s ease; }
+        .modal-card { background: #181d28; border: 2px solid #2563eb; border-radius: 12px; max-width: 650px; width: 94%; max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 15px 50px rgba(0,0,0,0.9); }
+        .modal-title { font-size: 15px; font-weight: 800; color: #facc15; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+        .disclaimer-section { background: #11151e; border: 1px solid #262d3d; border-radius: 8px; padding: 10px 12px; margin-bottom: 9px; font-size: 12px; line-height: 1.55; }
+        .disclaimer-section h4 { color: #38bdf8; margin-bottom: 4px; font-size: 12.5px; }
+        .modal-btn { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; width: 100%; transition: 0.2s; }
+        .modal-btn:hover { filter: brightness(1.12); }
+        .modal-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+        .order-modal-card { background: #161b26; border: 2px solid #38bdf8; border-radius: 12px; max-width: 440px; width: 94%; padding: 18px; box-shadow: 0 15px 50px rgba(0,0,0,0.9); }
+        .order-row-info { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #0f141f; border-radius: 6px; margin-bottom: 8px; border: 1px solid #222c3d; font-size: 12px; gap: 8px; }
+        .lot-ctrl-wrap { display: flex; align-items: center; gap: 8px; }
+        .lot-step-btn { background: #222938; border: 1px solid #3b455b; color: #fff; width: 34px; height: 34px; border-radius: 6px; font-weight: 900; font-size: 18px; cursor: pointer; }
+        .lot-step-btn:hover { background: #333d52; }
+        .lot-input { width: 86px; height: 34px; background: #0b0f17; border: 1px solid #3b82f6; border-radius: 6px; color: #facc15; font-weight: 900; text-align: center; font-size: 14px; font-family: monospace; user-select: text; }
+        .side-action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+        .btn-order-side { padding: 12px; border-radius: 6px; font-size: 13px; font-weight: 900; cursor: pointer; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; transition: transform 0.08s ease; }
+        .btn-order-side:active { transform: scale(0.97); }
+        .btn-side-buy { background: linear-gradient(135deg, #059669, #047857); color: #fff; }
+        .btn-side-sell { background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff; }
+        .btn-side-sell.locked { background: #262c38; color: #64748b; cursor: not-allowed; border: 1px dashed #475569; }
+
+        .rules-modal-card { background: #11151f; border: 2px solid #2563eb; border-radius: 12px; max-width: 620px; width: 95%; max-height: 92vh; overflow-y: auto; padding: 20px; box-shadow: 0 15px 50px rgba(0,0,0,0.9); }
+        .rules-tab-btns { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid #222938; padding-bottom: 10px; flex-wrap: wrap; }
+        .rules-tab-btn { background: #1c2230; border: 1px solid #334155; color: #94a3b8; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .rules-tab-btn.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+        .rules-content-box { background: #0b0f17; border: 1px solid #1e293b; border-radius: 8px; padding: 14px; min-height: 200px; font-size: 12px; line-height: 1.6; color: #cbd5e1; }
+        .rules-content-box h4 { margin-bottom: 6px; }
+        .rules-content-box ul, .rules-content-box ol { margin-left: 18px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+
+        .global-header { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(180deg, #181e2c, #141925); padding: 8px 12px; border-bottom: 2px solid #2563eb; flex-wrap: wrap; gap: 8px; padding-right: 180px; }
+        .asset-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .idx-btn { background: #232733; border: 1px solid #363c4e; color: #d1d4dc; padding: 6px 11px; border-radius: 5px; font-weight: bold; font-size: 12px; cursor: pointer; transition: 0.15s; }
+        .idx-btn:hover { background: #2d3345; }
+        .idx-btn.active { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: #3b82f6; color: #fff; box-shadow: 0 0 10px rgba(37,99,235,0.45); }
+        .idx-label { background: linear-gradient(135deg, #2563eb, #1d4ed8); border: 1px solid #3b82f6; color: #fff; padding: 6px 12px; border-radius: 5px; font-weight: 900; font-size: 12px; }
+        .global-header { display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:8px; padding-left:8px !important; padding-right:8px !important; }
+        .global-header .gold-arrow { flex:0 0 auto; width:40px; height:34px; }
+        .recent-box { margin: 8px 0 4px; background: #0d121c; border: 1px solid #263041; border-radius: 8px; overflow: hidden; }
+        .recent-head { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: #94a3b8; padding: 5px 10px; background: #111827; border-bottom: 1px solid #263041; }
+        .recent-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 11.5px; border-bottom: 1px solid #182030; }
+        .recent-row:last-child { border-bottom: 0; }
+        .recent-row .rn { color: #64748b; font-weight: 800; width: 14px; }
+        .recent-row .rl { flex: 1; min-width: 0; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .recent-row .rp { font-family: monospace; font-weight: 900; font-size: 14px; white-space: nowrap; }
+        .container:not(.p2) #headBal { order: 5; }
+        .container:not(.p2) #btnMute { order: 6; }
+        @keyframes hbPulse { 0% { transform: scale(1); } 14% { transform: scale(1.14); } 28% { transform: scale(1); } 42% { transform: scale(1.09); } 100% { transform: scale(1); } }
+        @keyframes hbGlow { 0% { box-shadow: inset 0 0 0 0 rgba(244,63,94,0); } 20% { box-shadow: inset 0 0 36px 4px rgba(244,63,94,.45); } 100% { box-shadow: inset 0 0 0 0 rgba(244,63,94,0); } }
+        #roundTimer.beat { animation: hbPulse .5s ease-out; }
+        .canvas-wrap.beat-red.beat { animation: hbGlow .6s ease-out; }
+        .head-pnl { font-size: 34px; font-weight: 900; font-family: monospace; line-height: 1; margin: 0 8px; white-space: nowrap; text-shadow: 0 0 14px currentColor; letter-spacing: -0.02em; cursor: default; }
+        .live-spot { font-size: 18px; font-weight: bold; color: #089981; font-family: monospace; margin-left: 6px; transition: color 0.15s; }
+
+        .god-badge { background: linear-gradient(135deg, #fde68a, #f59e0b); color: #1a1200; font-weight: 900; font-size: 11px; letter-spacing: 0.04em; padding: 5px 11px; border-radius: 6px; border: 1.5px solid #facc15; cursor: pointer; animation: godBlink 1.1s infinite ease-in-out; }
+        @keyframes godBlink { 0%,100% { box-shadow: 0 0 4px rgba(250,204,21,0.35); filter: brightness(0.88); } 50% { box-shadow: 0 0 20px rgba(250,204,21,1); filter: brightness(1.25); } }
+
+        .page-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 10px; background: linear-gradient(180deg, #10141f, #0c1019); border-bottom: 1px solid #2a2e39; }
+        .wallet-table { width:calc(100% - 12px); margin:4px 6px; border-collapse:separate; border-spacing:0; background:#111827; border:1px solid #334155; border-radius:7px; overflow:hidden; table-layout:fixed; }
+        .wallet-table th { font-size:8.5px; letter-spacing:.05em; color:#94a3b8; font-weight:800; padding:3px 1px 0; background:#111827; text-align:center; white-space:nowrap; overflow:hidden; }
+        .wallet-table td { font-family:monospace; font-size:11.5px; font-weight:900; padding:1px 1px 4px; text-align:center; background:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .wallet-table th + th, .wallet-table td + td { border-left:1px solid #263041; }
+        .wallet-table th:last-child { width:21%; } .wallet-table th:nth-child(-n+5) { width:15.8%; }
+        .wallet-table .th-net { color:#fde68a; background:#1b1f2e; }
+        .wallet-table .td-net { font-size:14px; background:#1b1f2e; }
+        .p2 .optr-progress-bar-wrap, .p2 .terminal-status-bar { display:none; }
+        .p2 .wallet-table .c-bal, .p2 .wallet-table .c-eq, .p2 .wallet-table .c-tr, .p2 .wallet-table .th-net, .p2 .wallet-table .td-net { display:none; }
+        .p2 .wallet-table th { width: auto !important; }
+        #wbUsed { font-size: 15px !important; font-weight: 900; }
+        .head-bal { display:none; flex-direction:column; align-items:flex-start; line-height:1; margin:0 6px; }
+        .head-bal small { font-size:9px; letter-spacing:.08em; color:#94a3b8; font-weight:800; }
+        .head-bal b { font-size:22px; font-weight:900; font-family:monospace; color:#facc15; text-shadow:0 0 10px rgba(250,204,21,.45); white-space:nowrap; }
+        .chart-top-bar .wallet-table { flex: 0 1 250px; width: 250px; margin: 0 0 0 4px; }
+        #godBar { margin-left: auto; }
+        .ctl-wrap { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px; padding:4px 10px; background:#10141e; border-bottom:1px solid #2a2e39; }
+        .ctl-group { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+        .ctl-lbl { font-size:10px; color:#94a3b8; }
+        .page-nav-title { font-size: 11px; font-weight: 800; letter-spacing: 0.07em; color: #fde68a; text-align: center; flex: 1; }
+        .gold-arrow { width: 46px; height: 30px; border-radius: 10px; border: 2px solid #facc15; background: linear-gradient(180deg, #fde68a, #f59e0b); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px rgba(0,0,0,0.5) inset, 0 3px 12px rgba(250,204,21,0.45); transition: transform 0.1s, box-shadow 0.15s, filter 0.15s; }
+        .gold-arrow svg { width: 20px; height: 20px; }
+        .gold-arrow:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 0 18px rgba(250,204,21,0.85); transform: translateY(-1px); }
+        .gold-arrow:active:not(:disabled) { transform: scale(0.94); }
+        .gold-arrow:disabled { opacity: 0.28; cursor: not-allowed; box-shadow: none; }
+
+        #screen1, #screen2, #screen3 { display: none; }
+        #screen1.active-screen, #screen2.active-screen, #screen3.active-screen { display: block; }
+
+        .reward-grid-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 5px; margin: 6px 10px 0 10px; }
+        .action-card-btn { background: linear-gradient(135deg, #14243b, #0b111e); border: 1px solid #38bdf8; border-radius: 7px; padding: 4px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; cursor: pointer; transition: border-color 0.15s ease, transform 0.1s ease; }
+        .action-card-btn:hover { border-color: #60a5fa; transform: translateY(-1px); }
+        .action-card-btn:active { transform: scale(0.98); }
+        .action-card-title { font-size: 10px; font-weight: 800; color: #fff; }
+        .action-card-desc { font-size: 8.5px; line-height: 1.25; color: #94a3b8; font-family: monospace; }
+        .action-badge-btn { color: #fff; border: none; padding: 3px 7px; border-radius: 4px; font-weight: 800; font-size: 9.5px; cursor: pointer; white-space: nowrap; }
+
+        .chain-pos-strip { display: none; margin: 10px 12px 0 12px; background: #0f172a; border: 1px solid #facc15; border-radius: 8px; padding: 8px 12px; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+
+        .chain-wrapper { padding: 12px; background: #171b26; }
+        .section-title { font-size: 13px; font-weight: bold; color: #f0b90b; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .table-responsive { width: 100%; overflow-x: auto; border-radius: 6px; }
+        .option-table { width: 100%; border-collapse: collapse; font-size: 11px; font-family: monospace; text-align: center; background: #12151d; min-width: 680px; }
+        .option-table th { padding: 7px 4px; border: 1px solid #2a2e39; }
+        .th-calls { background: #0e2b20; color: #10b981; }
+        .th-strike { background: #222738; color: #f0b90b; width: 145px; }
+        .th-puts { background: #35161c; color: #f43f5e; }
+        .option-table td { padding: 5px 4px; border: 1px solid #1f2430; }
+        .option-table tbody tr:hover td { background-color: rgba(255,255,255,0.025); }
+        .atm-row { outline: 1px solid #f0b90b; font-weight: bold; }
+        .itm-ce { background: rgba(16,185,129,0.08); }
+        .itm-pe { background: rgba(244,63,94,0.08); }
+        .ltp-btn { background: #161c28; border: 1.5px solid #334155; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: 800; font-size: 11px; display: inline-flex; align-items: center; gap: 6px; transition: transform 0.08s ease; }
+        .ltp-btn:active { transform: scale(0.94); }
+        .ltp-call { border-color: #059669; color: #34d399; background: rgba(5,150,105,0.2); }
+        .ltp-put { border-color: #dc2626; color: #f87171; background: rgba(220,38,38,0.2); }
+        .btn-open-chart-prominent { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: 1px solid #60a5fa; padding: 7px 14px; border-radius: 6px; font-weight: 800; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+
+        .chart-top-bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: #171b26; border-bottom: 1px solid #2a2e39; font-size: 11px; flex-wrap: wrap; gap: 6px; }
+        .btn-nav-home { background: #f59e0b; color: #000; border: 2px solid #fbbf24; padding: 5px 11px; border-radius: 5px; font-weight: 900; font-size: 12px; cursor: pointer; }
+        .pos-badge { background: #2563eb; color: #fff; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .holding-badge { background: #0f172a; border: 1px solid #facc15; color: #facc15; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .live-pnl-box { display:none !important; flex-wrap: nowrap; display: flex; align-items: center; gap: 8px; background: #090c13; padding: 6px 12px; border-radius: 8px; border: 2px solid #475569; }
+        .live-pnl-val { white-space: nowrap; font-size: 26px; font-weight: 900; font-family: monospace; line-height: 1.1; text-shadow: 0 0 12px currentColor; }
+        .btn-sell-action { background: linear-gradient(135deg, #f23645, #c62a37); color: #fff; border: none; padding: 5px 14px; border-radius: 5px; font-weight: 900; cursor: pointer; }
+        .btn-sell-action:disabled { cursor: not-allowed; }
+
+        .chart-quick-trade-strip { background: #10141e; border-bottom: 1px solid #2a2e39; padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+        .quick-btn { border: none; padding: 5px 10px; border-radius: 4px; font-weight: 900; font-size: 11px; cursor: pointer; color: #fff; }
+        .quick-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .risk-select { background: #0b0f17; color: #e2e8f0; border: 1px solid #334155; border-radius: 4px; font-size: 10.5px; font-weight: 800; padding: 3px 4px; }
+        .operator-chart-bar { background: #11151f; border-bottom: 1px solid #2a2e39; padding: 7px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; flex-wrap: wrap; gap: 8px; }
+
+        .expiry-hud-card { display: none !important; width: 100%; background: #0f172a; border-bottom: 1px solid #334155; padding: 3px 10px; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; font-size: 10.5px; }
+        .expiry-hud-card.urgent { background: #2a0f16; }
+        .hud-metric { display: flex; gap: 6px; align-items: center; }
+        .hud-metric-lbl { color: #94a3b8; }
+        .hud-metric-val { font-family: monospace; font-weight: 800; font-size: 11.5px; }
+
+        .chart-box { position: relative; background: #090c13; border-bottom: 1px solid #2a2e39; width: 100%; }
+        /* band ABOVE the chart: timer ring in the centre, info on the sides. Nothing here ever covers candles. */
+        .chart-top-band { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 3px 10px; background: #0b0f17; border-bottom: 1px solid #1e293b; min-height: 0; }
+        .band-left { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0; }
+        .band-right { display: flex; flex-direction: column; gap: 3px; align-items: flex-end; min-width: 0; }
+        .ohlc-strip { font-size: 10.5px; font-family: monospace; color: #94a3b8; background: rgba(15,23,42,0.9); padding: 5px 9px; border-radius: 5px; border: 1px solid #222a3d; display: flex; gap: 8px; flex-wrap: wrap; }
+        .pattern-alert-badge { font-size: 11px; font-weight: 900; padding: 4px 9px; border-radius: 5px; background: rgba(15,23,42,0.95); border: 1.5px solid #38bdf8; color: #38bdf8; display: none; box-shadow: 0 0 10px rgba(56,189,248,0.35); text-align: center; }
+        .bias-chip { font-size: 10px; font-weight: 900; font-family: monospace; background: rgba(9,12,19,0.88); padding: 3px 9px; border-radius: 4px; border: 1px solid #334155; }
+        .canvas-wrap { position: relative; cursor: crosshair; }
+        canvas#candleChart { display: block; width: 100%; height: 440px; touch-action: pan-y; }
+        .chart-legend { position: absolute; bottom: 8px; left: 10px; display: flex; align-items: center; gap: 12px; font-size: 10px; font-family: monospace; background: rgba(9,12,19,0.85); padding: 3px 8px; border-radius: 4px; border: 1px solid #1e293b; pointer-events: none; }
+
+        .round-timer { display: flex; align-items: center; gap: 6px; }
+        .ring-wrap { position: relative; width: 50px; height: 50px; }
+        .round-timer svg { display: block; margin: 0 auto; }
+        .round-timer-text { position: absolute; top: 17px; left: 0; width: 100%; text-align: center; font-size: 12px; font-weight: 900; font-family: monospace; color: #f8fafc; }
+        .round-zone { margin-top: 0; display: inline-block; font-size: 9px; font-weight: 900; letter-spacing: 0.08em; padding: 1px 7px; border-radius: 8px; background: rgba(9,12,19,0.9); border: 1px solid #334155; color: #94a3b8; }
+        .round-timer.urgent svg { animation: ringPulse 0.7s infinite ease-in-out; }
+        @keyframes ringPulse { 0%,100% { filter: drop-shadow(0 0 3px rgba(244,63,94,0.5)); } 50% { filter: drop-shadow(0 0 12px rgba(244,63,94,1)); } }
+
+        .book-popup { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(92%, 340px); background: rgba(15,23,42,0.97); border: 2px solid #facc15; border-radius: 10px; padding: 8px 12px; z-index: 14; box-shadow: 0 10px 30px rgba(0,0,0,0.85); display: none; animation: popIn 0.15s ease; }
+        .book-popup.profit { border-color: #10b981; }
+        .book-popup.loss { border-color: #f59e0b; }
+        .book-popup.red { border-color: #f43f5e; background: rgba(42,15,22,0.97); }
+        .bp-head { font-size: 12px; font-weight: 900; color: #fff; margin-bottom: 3px; }
+        #bpBody { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; margin-bottom: 6px; }
+        .bp-btn { width: 100%; border: none; border-radius: 6px; padding: 6px; font-weight: 900; font-size: 12px; cursor: pointer; color: #fff; background: linear-gradient(135deg, #f23645, #c62a37); }
+
+        .terminal-status-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #151923; border-top: 1px solid #2a2e39; font-size: 11px; flex-wrap: wrap; gap: 8px; }
+        .terminal-rules-btn { background: #101624; border: 1px solid #334155; color: #cbd5e1; padding: 5px 11px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; font-weight: 800; cursor: pointer; transition: 0.15s; }
+        .terminal-rules-btn:hover { background: #1e2638; color: #38bdf8; border-color: #38bdf8; }
+
+        .journal-table { width: 100%; border-collapse: collapse; font-size: 11px; font-family: monospace; }
+        .journal-table th, .journal-table td { padding: 5px 6px; border-bottom: 1px solid #1e293b; text-align: left; }
+        .journal-table th { color: #94a3b8; font-size: 10px; }
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+        .stat-box { background: #0b0f17; border: 1px solid #1e293b; border-radius: 6px; padding: 8px; text-align: center; }
+        .stat-box small { color: #94a3b8; font-size: 10px; display: block; }
+        .stat-box b { font-family: monospace; font-size: 14px; }
+
+        .store-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 14px 0; }
+        .pack-card { position: relative; background: linear-gradient(160deg, #14243b, #0b111e); border: 1.5px solid #334155; border-radius: 10px; padding: 18px 10px 14px; text-align: center; }
+        .pack-card.hot { border-color: #facc15; box-shadow: 0 0 14px rgba(250,204,21,0.25); }
+        .pack-tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #facc15; color: #1a1200; font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
+        .pack-chips { font-size: 24px; font-weight: 900; color: #facc15; font-family: monospace; }
+        .pack-sub { font-size: 10px; color: #94a3b8; margin: 2px 0 12px; }
+        .pack-buy { width: 100%; border: none; border-radius: 6px; padding: 9px; font-weight: 900; font-size: 14px; cursor: pointer; color: #fff; background: linear-gradient(135deg, #059669, #047857); }
+
+        #gameToast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid #38bdf8; color: #fff; padding: 8px 18px; border-radius: 30px; font-size: 12px; font-weight: bold; z-index: 10002; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.6); max-width: 92vw; text-align: center; }
+        @media (max-width: 640px) { .expiry-hud-card .hud-metric:nth-child(-n+2) { display: none; } .expiry-hud-card { justify-content: space-around; } .chart-top-band { grid-template-columns: 1fr auto; } .band-left { grid-column: 1; grid-row: 1; } .round-timer { grid-column: 2; grid-row: 1 / span 2; } .band-right { grid-column: 1; grid-row: 2; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; } .ohlc-strip { font-size: 9.5px; gap: 5px; padding: 3px 6px; } }
+    </style>
+</head>
+<body>
+
+<canvas id="fxCanvas"></canvas>
+<div id="gameToast"></div>
+
+<div class="container">
+
+    <div class="optr-progress-bar-wrap">
+        <span>🏆 <b>ROAD TO GOD MODE · V$10M:</b></span>
+        <div class="progress-track"><div class="progress-fill" id="optrProgressFill"></div></div>
+        <span id="optrProgressPct" style="font-family:monospace; font-weight:bold; color:#facc15;">0.5%</span>
+    </div>
+
+    <!-- DISCLAIMER -->
+    <div class="modal-overlay" id="disclaimerModal">
+        <div class="modal-card">
+            <div class="modal-title"><span>⚖️ DISCLAIMER</span></div>
+            <div class="disclaimer-section">
+                <h4>🎮 Trading simulator with virtual chips</h4>
+                <p>Chips have <b>ZERO real cash value</b>. They cannot be withdrawn, cashed out or exchanged for money, prizes or crypto. This is a trading simulator game about candlesticks and options. It is <b>not gambling</b> and no real money can be won.</p>
+            </div>
+            <div class="disclaimer-section">
+                <h4>📉 Virtual market</h4>
+                <p>All prices, candles, option premiums and open interest are generated by the game itself. There is <b>no live market data</b> and no connection to any exchange or broker. Contracts are simplified 3-minute game contracts. Real options differ in expiry, volatility, margin, fees, liquidity and slippage.</p>
+            </div>
+            <div class="disclaimer-section">
+                <h4>Optional chip purchases</h4>
+                <p>Optional in-app purchases are available in the Chip Store to buy <b>virtual chips only</b>. They are not an investment, give no financial return and can never be turned back into real money. Purchases are processed securely by Amazon Appstore. Buy only if you are 18+ or have a parent or guardian's permission. Free chips are also available through the daily grant, the 2-hour bonus and the 5-game bonus.</p>
+            </div>
+            <div class="disclaimer-section">
+                <h4>⚠️ Not financial advice</h4>
+                <p>Patterns, indicators and the Bias chip are for learning only and do not predict real markets. Trading real options, crypto or commodities carries a high risk of loss. Speak to a licensed advisor before investing real money.</p>
+            </div>
+            <div class="disclaimer-section">
+                <h4>🏷️ Names</h4>
+                <p>BTC, ETH, NASDAQ 100, S&P 500, Crude Oil and NVIDIA only name game instruments; there is no affiliation with or endorsement by their owners.</p>
+            </div>
+            <div style="margin-bottom:12px; background:#2a1a05; padding:10px; border-radius:8px; border:1px solid #f59e0b; font-size:12px; line-height:1.55; color:#fde68a;">
+                <b>⚠ Please read:</b> chips are virtual and have no cash value, prices are generated by the game, and nothing here is financial advice. By pressing the button below you confirm you have read this. For adults (18+) or with a parent or guardian's permission.
+            </div>
+            <button class="modal-btn" id="btnAccept" onclick="acceptDisclaimer()">I Understand · Enter Trading Terminal ➔</button>
+        </div>
+    </div>
+
+    <!-- PRIVACY POLICY -->
+    <div class="modal-overlay" id="privacyModal" style="display:none;">
+        <div class="rules-modal-card">
+            <div class="modal-title" style="color:#facc15;">
+                <span>🔒 PRIVACY POLICY</span>
+                <button onclick="closePrivacy()" style="background:none; border:none; color:#f23645; font-size:20px; cursor:pointer;">✖</button>
+            </div>
+            <div class="rules-content-box" style="min-height:0;">
+                <h4 style="color:#38bdf8;">What the game stores</h4>
+                <p style="margin-bottom:10px;">Your chip balance, trades, journal and settings are saved <b>only in your own browser</b> (local storage). They are never sent to us. There are no accounts, and the game does not ask for your name, email or location.</p>
+                <h4 style="color:#38bdf8;">No ads, no trackers</h4>
+                <p style="margin-bottom:10px;">This game shows no advertising and loads no third-party code, analytics, trackers or cookies. Nothing leaves your browser.</p>
+                <h4 style="color:#38bdf8;">Purchases</h4>
+                <p style="margin-bottom:10px;">Optional in-app purchases are processed securely through the Amazon Appstore. We do not collect or store your payment details. Chips are virtual only and have no cash value.</p>
+                <h4 style="color:#38bdf8;">Children</h4>
+                <p style="margin-bottom:10px;">The game is not directed at children under 13. Purchases are for adults (18+) or require a parent or guardian's permission.</p>
+                <h4 style="color:#38bdf8;">Your choices</h4>
+                <p style="margin-bottom:10px;">Clear your browser's site data to delete all saved game data. </p>
+                <h4 style="color:#38bdf8;">Changes & contact</h4>
+                <p>This policy may be updated when the game changes. <span id="privacyContact"></span></p>
+            </div>
+            <button class="modal-btn" style="margin-top:12px; background:#1e293b;" onclick="closePrivacy()">Close</button>
+        </div>
+    </div>
+
+    <!-- GOD MODE UNLOCKED POPUP -->
+    <div class="modal-overlay" id="godUnlockModal" style="display:none;">
+        <div class="modal-card" style="border-color:#facc15; text-align:center; max-width:440px;">
+            <div style="font-size:54px;">👑</div>
+            <div style="font-size:22px; font-weight:900; color:#facc15; margin:4px 0 8px;">GOD MODE OPEN!</div>
+            <p style="font-size:12.5px; color:#cbd5e1; line-height:1.6; margin-bottom:12px;">You reached <b>V$10M</b>. God Mode is now yours <b>for life</b>, whatever your balance.</p>
+            <div style="text-align:left; font-size:12px; color:#cbd5e1; line-height:1.7; background:#0b0f17; border:1px solid #1e293b; border-radius:8px; padding:10px 14px; margin-bottom:14px;">
+                🟢 <b>PUMP</b> / 🔴 <b>DUMP</b> on the chart: V$2.5M per shot, 200 points each<br>
+                🔻 <b>Short selling</b> (SELL) is open<br>
+                ♾️ <b>No order limit</b>
+            </div>
+            <button class="modal-btn" style="background:linear-gradient(135deg,#fde68a,#f59e0b); color:#1a1200;" onclick="closeGodUnlock()">Let's go!</button>
+            <button class="modal-btn" style="margin-top:8px; background:#1e293b;" onclick="closeGodUnlock(); openRulesModal('god')">How God Mode works</button>
+        </div>
+    </div>
+
+    <!-- ORDER MODAL -->
+    <div class="modal-overlay" id="orderModal" style="display:none;">
+        <div class="order-modal-card">
+            <div class="modal-title" style="color:#38bdf8;">
+                <span>⚡ PLACE ORDER</span>
+                <button onclick="closeOrderModal()" style="background:none; border:none; color:#f23645; font-size:20px; cursor:pointer;">✖</button>
+            </div>
+            <div class="order-row-info"><span style="color:#94a3b8;">Contract:</span><b id="omContractLabel" style="font-family:monospace; color:#facc15; font-size:13px;">BTC 84000 CE</b></div>
+            <div class="order-row-info"><span style="color:#94a3b8;">Price per lot (live):</span><b id="omLtpLabel" style="font-family:monospace; color:#34d399; font-size:14px;">V$0</b></div>
+            <div class="order-row-info">
+                <span style="color:#94a3b8;">Lots<br><small id="omLotLimit" style="color:#64748b;">Max order: V$2M</small></span>
+                <div class="lot-ctrl-wrap">
+                    <button class="lot-step-btn" onclick="adjustOrderLot(-1)">−</button>
+                    <input type="number" id="omLotInput" class="lot-input" value="1" min="1" onchange="onLotInputChange()">
+                    <button class="lot-step-btn" onclick="adjustOrderLot(1)">+</button>
+                </div>
+            </div>
+            <div class="order-row-info"><span style="color:#94a3b8;">Value of 1 point (per lot):</span><span id="omPointVal" style="font-family:monospace; font-weight:800; color:#fff;">V$0</span></div>
+            <div class="order-row-info"><span style="color:#94a3b8;">Required capital:</span><b id="omReqMarginLabel" style="font-family:monospace; color:#facc15; font-size:13px;">V$0</b></div>
+            <div style="font-size:10px; color:#64748b; margin:-2px 2px 4px 2px;" id="omFeeNote">Brokerage: V$3 per lot, charged at square-off.</div>
+            <div class="side-action-grid">
+                <button class="btn-order-side btn-side-buy" id="btnSideBuy" onclick="confirmOrderExecution('BUY')">
+                    <span>🟢 BUY (LONG)</span><small style="font-size:9.5px; opacity:0.9;">3-minute game</small>
+                </button>
+                <button class="btn-order-side btn-side-sell" id="btnSideSell" onclick="confirmOrderExecution('SELL')">
+                    <span>🔴 SELL (SHORT)</span><small style="font-size:9.5px; opacity:0.8;" id="lblSellSub">God Mode only</small>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HOW TO PLAY -->
+    <div class="modal-overlay" id="rulesModal" style="display:none;">
+        <div class="rules-modal-card">
+            <div class="modal-title" style="color:#facc15;">
+                <span>📖 HOW TO PLAY</span>
+                <button onclick="closeRulesModal()" style="background:none; border:none; color:#f23645; font-size:20px; cursor:pointer;">✖</button>
+            </div>
+            <div class="rules-tab-btns">
+                <button class="rules-tab-btn active" id="tabBtnGuide" onclick="switchRulesTab('guide')">Trading Guide</button>
+                <button class="rules-tab-btn" id="tabBtnChips" onclick="switchRulesTab('chips')">🪙 Chips & Rewards</button>
+                <button class="rules-tab-btn" id="tabBtnGod" onclick="switchRulesTab('god')">👑 God Mode</button>
+            </div>
+
+            <div class="rules-content-box" id="tabContentGuide">
+                <h4 style="color:#38bdf8;">🎯 Mission</h4>
+                <p style="margin-bottom:12px;">Start with V$50K chips, trade options on BTC, ETH, NASDAQ 100, S&P 500, Crude Oil and NVIDIA, and grow your balance to <b>V$10M</b> to unlock <b>GOD MODE</b>. All prices are generated by the game, not real market data.</p>
+                <h4 style="color:#facc15;">📋 Every trade is a 3-minute game</h4>
+                <ol>
+                    <li><b>Pick an asset</b> on the option chain, then tap a <b>CE (Call)</b> if you expect the price to rise, or a <b>PE (Put)</b> if you expect it to fall. A box opens where you set your lots with − and +.</li>
+                    <li><b>1 lot ≈ V$7K for BTC and ≈ V$5K for every other asset</b> (at-the-money price at the start of a game). Prices move with the market: in-the-money costs more, out-of-the-money costs less. The box always shows the exact price.</li>
+                    <li><b>Order limit:</b> up to <b>V$2M</b> per order. God Mode has no limit.</li>
+                    <li><b>The market:</b> each 3-minute round makes a fast move of 100 to 3,000 points, with sharp spikes up and down. Value of 1 point is shown in the order box.</li>
+                    <li><b>The timer ring</b> above the chart runs 180 seconds: <span style="color:#34d399;"><b>GREEN</b> 0-60s</span>, <span style="color:#facc15;"><b>YELLOW</b> 60-150s</span>, <span style="color:#f43f5e;"><b>RED</b> last 30s</span>.</li>
+                    <li><b>Time decay runs only in the last 30 seconds (RED).</b> Before that the price moves only with the market. In RED the premium melts fast.</li>
+                    <li><b>Alerts:</b> every 10 seconds a 2-second pop-up shows your profit or loss. In RED it warns you to book profit or cut the loss early.</li>
+                    <li><b>Risk controls:</b> set <b>SL</b> and <b>TP</b> to auto-close at a % of your premium. At 0 seconds the contract settles automatically. Brokerage is V$3 per lot.</li>
+                    <li><b>Pages:</b> use the golden arrows to move between Option Chain, Chart and Store. The chart page shows only the asset you are trading.</li>
+                </ol>
+            </div>
+
+            <div class="rules-content-box" id="tabContentChips" style="display:none;">
+                <h4 style="color:#facc15;">🪙 Free chips</h4>
+                <ul>
+                    <li><b>Daily Grant:</b> +V$10K, once every 24 hours.</li>
+                    <li><b>2-Hour Bonus:</b> +V$5K every 2 hours, with a live countdown.</li>
+                    <li><b>5-Game Bonus:</b> +V$5K after every 5 completed games. Tap CLAIM on the Option Chain page.</li>
+                </ul>
+                <h4 style="color:#facc15;">Chip Store (optional)</h4>
+                <ul>
+                    <li>$0.99 &rarr; 50K chips</li>
+                    <li>$1.99 &rarr; 300K chips</li>
+                    <li>$5 &rarr; 2M chips</li>
+                    <li>$10 &rarr; 5M chips</li>
+                    <li>$15 &rarr; 10M chips</li>
+                    <li>$60 &rarr; 50M chips</li>
+                </ul>
+                <p style="color:#94a3b8;">Chips are virtual only: no cash value, no cash-out, not an investment.</p>
+            </div>
+
+            <div class="rules-content-box" id="tabContentGod" style="display:none;">
+                <h4 style="color:#f59e0b;">👑 GOD MODE</h4>
+                <ul>
+                    <li><b>How to unlock:</b> reach <b>V$10M</b> total balance. A pop-up announces it and God Mode stays open <b>for life</b>, whatever your balance later.</li>
+                    <li><b>🟢 PUMP / 🔴 DUMP</b> buttons on the chart page. Each shot costs <b>V$2.5M</b>. With V$10M you can fire 4 shots; with a bigger balance, more.</li>
+                    <li><b>Every shot moves the market 200 points</b> and plays out in 6 seconds: 3 seconds of silence, then a sudden 100-point jump, then a slower 100-point push.</li>
+                    <li><b>After the push</b> the market follows one of 10 random patterns (jerks, fakeouts, reversals) and finally ends in the opposite direction, so no two shots look the same.</li>
+                    <li><b>Earn from it:</b> take a position first, then fire. Profit or loss depends on your lots and on how the market follows through.</li>
+                    <li><b>Short selling (SELL)</b> is open only in God Mode (8x premium margin, auto stop-out at 85% loss). There is <b>no order limit</b>.</li>
+                    <li><b>Not unlocked yet?</b> Tapping PUMP or DUMP takes you to the Chip Store.</li>
+                </ul>
+                <p style="color:#94a3b8;">Shots are a game-only power. Real-world market manipulation is illegal.</p>
+            </div>
+            <button class="modal-btn" style="margin-top:14px; background:#1e293b;" onclick="closeRulesModal()">Close</button>
+        </div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div class="modal-overlay" id="journalModal" style="display:none;">
+        <div class="rules-modal-card">
+            <div class="modal-title" style="color:#facc15;">
+                <span>📒 TRADE JOURNAL</span>
+                <button onclick="closeJournal()" style="background:none; border:none; color:#f23645; font-size:20px; cursor:pointer;">✖</button>
+            </div>
+            <div id="journalBody"></div>
+            <button class="modal-btn" style="margin-top:12px; background:#1e293b;" onclick="closeJournal()">Close</button>
+        </div>
+    </div>
+
+    <!-- LOW BALANCE BOOST POPUP -->
+    <div class="modal-overlay" id="lowBalModal" style="display:none;">
+        <div class="order-modal-card" style="border-color:#facc15; text-align:center;">
+            <div class="modal-title" style="color:#facc15; justify-content:center;"><span>⚡ LOW BALANCE BOOST</span></div>
+            <p style="font-size:12.5px; color:#cbd5e1; line-height:1.55; margin-bottom:12px;">Your virtual chip balance is running low! Refill instantly to keep trading, or claim free bonuses on the Option Chain.</p>
+            <button class="modal-btn" style="background:linear-gradient(135deg,#059669,#047857); margin-bottom:8px;" onclick="closeLowBalModal(); buyPack('chips_pack_starter');">🪙 50K Chips · $0.99 (Starter)</button>
+            <button class="modal-btn" style="background:linear-gradient(135deg,#2563eb,#1d4ed8); margin-bottom:8px;" onclick="closeLowBalModal(); buyPack('chips_pack_bronze');">🚀 300K Chips · $1.99 (Booster)</button>
+            <button class="modal-btn" style="background:#f59e0b; color:#1a1200; margin-bottom:8px;" onclick="closeLowBalModal(); goPage(3);">Open Chip Store</button>
+            <button class="modal-btn" style="background:#1e293b;" onclick="closeLowBalModal();">Close / Claim Free Bonus</button>
+        </div>
+    </div>
+
+    <!-- 3-MINUTE GOD MODE PROMO POPUP -->
+    <div class="modal-overlay" id="godPromoModal" style="display:none;">
+        <div class="order-modal-card" style="border-color:#f59e0b; text-align:center;">
+            <div style="font-size:40px; margin-bottom:4px;">👑</div>
+            <div class="modal-title" style="color:#facc15; justify-content:center;"><span>UNLOCK GOD MODE INSTANTLY!</span></div>
+            <p style="font-size:12.5px; color:#cbd5e1; line-height:1.55; margin-bottom:12px;">Get <b>10M Virtual Chips</b> and unlock <b>GOD MODE for life</b> — fire PUMP/DUMP shots, short sell, and trade with no order limit!</p>
+            <button class="modal-btn" style="background:linear-gradient(135deg,#fde68a,#f59e0b); color:#1a1200; margin-bottom:8px;" onclick="closeGodPromoModal(); buyPack('chips_pack_vip');">👑 Buy 10M Chips · $15</button>
+            <button class="modal-btn" style="background:#2563eb; margin-bottom:8px;" onclick="closeGodPromoModal(); goPage(3);">View All Packs</button>
+            <button class="modal-btn" style="background:#1e293b;" onclick="closeGodPromoModal();">Maybe Later</button>
+        </div>
+    </div>
+
+    <!-- EXIT -->
+    <div class="modal-overlay" id="exitModal" style="display:none;">
+        <div class="order-modal-card" style="border-color:#ef4444;">
+            <div class="modal-title" style="color:#f87171;"><span>⏻ EXIT GAME?</span></div>
+            <p style="font-size:12.5px; color:#cbd5e1; line-height:1.6; margin-bottom:12px;">Your balance and records are saved. If a trade is open it stays saved and continues when you come back.</p>
+            <button class="modal-btn" style="background:linear-gradient(135deg,#ef4444,#b91c1c); margin-bottom:8px;" onclick="exitGame()">Yes, exit now</button>
+            <button class="modal-btn" style="background:#1e293b;" onclick="closeExit()">Keep playing</button>
+        </div>
+    </div>
+    <div id="exitScreen" style="display:none; position:fixed; inset:0; z-index:99999; background:#06080d; color:#e2e8f0; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:20px;">
+        <div style="font-size:44px;">👋</div>
+        <div style="font-size:22px; font-weight:900; color:#facc15;">Goodbye! Your progress is saved.</div>
+        <div style="font-size:13px; color:#94a3b8; max-width:360px; line-height:1.6;">Closing the game…</div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="modal-overlay" id="resultModal" style="display:none;">
+        <div class="modal-card" style="max-width:360px; text-align:center;">
+            <div style="font-size:42px; margin-bottom:5px;" id="resIcon">🎯</div>
+            <div style="font-size:17px; font-weight:900;" id="resHeading">POSITION CLOSED</div>
+            <div style="font-size:26px; font-weight:900; font-family:monospace; margin:8px 0;" id="resPnl">+V$0</div>
+            <div style="font-size:11px; color:#94a3b8; margin-bottom:12px;" id="resMeta">Details</div>
+            <button class="modal-btn" onclick="document.getElementById('resultModal').style.display='none'">Next Trade ➔</button>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <div class="global-header">
+        <button class="gold-arrow" id="navPrev" onclick="navPrev()" aria-label="Previous page" title="Previous page">
+            <svg viewBox="0 0 24 24"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#1a1200" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="asset-tabs" style="flex:1; min-width:0;">
+            <button class="idx-btn" id="btnExit" onclick="openExit()" title="Exit the game" style="background:#7f1d1d; border-color:#ef4444; color:#fff; font-weight:900;">⏻ EXIT</button>
+            <span id="idxTabs" style="display:contents;">
+                <button class="idx-btn active" id="btnBtc" onclick="switchIndex('BTC')">BTC/USD</button>
+                <button class="idx-btn" id="btnEth" onclick="switchIndex('ETH')">ETH/USD</button>
+                <button class="idx-btn" id="btnNsdq" onclick="switchIndex('NASDAQ')">NASDAQ 100</button>
+                <button class="idx-btn" id="btnSpy" onclick="switchIndex('SPY')">S&P 500</button>
+                <button class="idx-btn" id="btnCrude" onclick="switchIndex('CRUDE')">CRUDE OIL</button>
+                <button class="idx-btn" id="btnNvda" onclick="switchIndex('NVDA')">NVIDIA</button>
+            </span>
+            <span class="idx-label" id="idxLabel" style="display:none;">BTC/USD</span>
+            <span class="live-spot" id="spotPrice">$84,000.00</span>
+            <span class="head-pnl" id="headPnl" style="display:none;">V$0</span>
+            <button class="btn-sell-action" id="btnSquareOff" onclick="manualSquareOff('Manual close')" style="display:none;">CLOSE ✖</button>
+            <span class="head-bal" id="headBal"><small>BALANCE</small><b id="headBalVal">V$0</b></span>
+            <button class="god-badge" id="godBadge" onclick="openRulesModal('god')" title="God Mode guide">👑 GOD MODE</button>
+            <button class="idx-btn" id="btnMute" onclick="toggleMute()" title="Sound on/off">🔊</button>
+        </div>
+        <button class="gold-arrow" id="navNext" onclick="navNext()" aria-label="Next page" title="Next page">
+            <svg viewBox="0 0 24 24"><path d="M9 4 L17 12 L9 20" fill="none" stroke="#1a1200" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+    </div>
+
+    <span id="pageNavTitle" style="display:none;"></span>
+
+    <!-- SCREEN 1: OPTION CHAIN -->
+    <div id="walletHome">
+    <table class="wallet-table" id="walletBar">
+        <tr><th class="c-bal">BALANCE</th><th>IN TRADE</th><th class="c-eq">EQUITY</th><th class="c-tr">TRADE P&amp;L</th><th>GOD SHOTS</th><th class="th-net">NET P&amp;L</th></tr>
+        <tr><td class="c-bal" id="wbBal" style="color:#facc15;">V$0</td><td id="wbUsed" style="color:#f97316;">V$0</td><td class="c-eq" id="wbEq" style="color:#38bdf8;">V$0</td><td class="c-tr" id="wbTrade" style="color:#94a3b8;">V$0</td><td id="wbGod" style="color:#94a3b8;">V$0</td><td id="wbPnl" class="td-net" style="color:#94a3b8;">V$0</td></tr>
+    </table>
+    </div>
+    <div id="screen1" class="active-screen">
+        <div class="reward-grid-strip">
+            <div class="action-card-btn" onclick="claimDailyBonus()">
+                <div><div class="action-card-title">DAILY GRANT</div><div class="action-card-desc" id="dailyLabel">+V$10K once a day</div></div>
+                <button class="action-badge-btn" id="btnClaimDaily" style="background:#facc15; color:#000;">CLAIM</button>
+            </div>
+            <div class="action-card-btn" style="border-color:#10b981;" onclick="claimHourlyBonus()">
+                <div><div class="action-card-title" style="color:#34d399;">2-HOUR BONUS</div><div class="action-card-desc" id="hourlyLabel">+V$5K every 2 hours</div></div>
+                <button class="action-badge-btn" id="btnClaimHourly" style="background:#10b981;">CLAIM</button>
+            </div>
+            <div class="action-card-btn" style="border-color:#a78bfa;" onclick="claimGameBonus()">
+                <div><div class="action-card-title" style="color:#c4b5fd;">5-GAME BONUS · +V$5K</div><div class="action-card-desc" id="adLabel">Games 0/5</div></div>
+                <button class="action-badge-btn" id="btnWatchAd" style="background:#7c3aed;">CLAIM</button>
+            </div>
+            <div class="action-card-btn" style="border-color:#f59e0b;" onclick="goPage(3)">
+                <div><div class="action-card-title" style="color:#facc15;">CHIP STORE</div><div class="action-card-desc">From $0.99</div></div>
+                <button class="action-badge-btn" style="background:#f59e0b; color:#000;">STORE</button>
+            </div>
+            <div class="action-card-btn" style="border-color:#facc15;" onclick="openRulesModal('god')">
+                <div><div class="action-card-title" style="color:#facc15;">👑 GOD MODE</div><div class="action-card-desc" id="godCardLabel">Unlocks at V$10M</div></div>
+                <button class="action-badge-btn" style="background:#f59e0b; color:#1a1200;">HOW TO PLAY</button>
+            </div>
+        </div>
+
+        <div class="chain-pos-strip" id="chainPosStrip">
+            <span id="chainPosText">Open position</span>
+            <button class="quick-btn" style="background:#2563eb;" onclick="goPage(2)">Open Chart ▶</button>
+        </div>
+
+        <div class="chain-wrapper">
+            <div class="section-title">
+                <span id="chainTitle">📊 BTC/USD OPTION CHAIN (TAP A PRICE TO TRADE)</span>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span style="font-size:11px; color:#94a3b8;">PCR: <b id="pcrLabel" style="color:#38bdf8;">1.00</b></span>
+                    <button class="btn-open-chart-prominent" onclick="goPage(2)"><span style="font-size:15px;">📈</span><span>Open Chart</span></button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="option-table">
+                    <thead>
+                        <tr><th colspan="3" class="th-calls">CALLS (CE)</th><th class="th-strike">STRIKE</th><th colspan="3" class="th-puts">PUTS (PE)</th></tr>
+                        <tr>
+                            <th class="th-calls">OI (K)</th><th class="th-calls">Chg OI</th>
+                            <th class="th-calls" style="background:#047857; color:#fff;">PRICE PER LOT</th>
+                            <th class="th-strike">Strike ($)</th>
+                            <th class="th-puts" style="background:#b91c1c; color:#fff;">PRICE PER LOT</th>
+                            <th class="th-puts">Chg OI</th><th class="th-puts">OI (K)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="chainBody"></tbody>
+                </table>
+            </div>
+            <div class="recent-box" id="recentBox"></div>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: CHART -->
+    <div id="screen2">
+        <div class="chart-top-bar">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="pos-badge" id="activePosTitle">No position</span>
+                <span class="holding-badge" id="holdingDisplay">0 LOT</span>
+<div class="ctl-group" style="margin-left:6px;">
+                <button class="quick-btn" style="background:#089981;" onclick="quickAverageTrade(1)">+1 LOT</button>
+                <button class="quick-btn" style="background:#2563eb;" onclick="quickAverageTrade(5)">+5 LOT</button>
+                <span style="display:none;">
+                <select class="risk-select" id="selSL" onchange="onRiskChange()"><option value="0">Off</option><option value="20">-20%</option><option value="35">-35%</option><option value="50">-50%</option></select>
+                
+                <select class="risk-select" id="selTP" onchange="onRiskChange()"><option value="0">Off</option><option value="25">+25%</option><option value="50">+50%</option><option value="100">+100%</option></select></span></span>
+                <span id="avgPriceDisplay" style="display:none;"></span>
+            </div>
+            <div id="walletSlot" style="display:contents;"></div>
+            <div class="ctl-group" id="godBar">
+                <span style="font-weight:900; color:#facc15; font-size:11px;" id="godTitle">🔒 GOD MODE:</span>
+                <button class="quick-btn" id="btnPump" style="background:#059669;" onclick="triggerOperatorShock('PUMP')">🔒 PUMP</button>
+                <button class="quick-btn" id="btnDump" style="background:#dc2626;" onclick="triggerOperatorShock('DUMP')">🔒 DUMP</button>
+                <span id="godHint" style="display:none;"></span>
+            </div>
+
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div class="live-pnl-box"><span style="font-size:11px; color:#94a3b8;">NET P&L</span><span class="live-pnl-val" id="livePnl" style="color:#94a3b8;">V$0</span></div>
+            </div>
+        </div>
+
+        <div class="expiry-hud-card" id="expiryHudCard">
+            <div class="hud-metric"><b style="color:#cbd5e1;">⏳ 3-MIN GAME</b><span style="color:#38bdf8; font-weight:800;" id="contractLabelMini">-</span></div>
+            <div class="hud-metric"><span class="hud-metric-lbl">Price/lot:</span><span class="hud-metric-val" id="hudPremium" style="color:#facc15;">V$0</span></div>
+            <div class="hud-metric"><span class="hud-metric-lbl">Market effect:</span><span class="hud-metric-val" id="hudDeltaVal" style="color:#34d399;">+V$0</span></div>
+            <div class="hud-metric" id="hudGodWrap" style="display:none;"><span class="hud-metric-lbl">God shots:</span><span class="hud-metric-val" id="hudGodVal" style="color:#f87171;">V$0</span></div>
+            <div class="hud-metric"><span class="hud-metric-lbl">Time decay:</span><span class="hud-metric-val" id="hudThetaVal" style="color:#f87171;">V$0</span></div>
+        </div>
+
+        <div class="chart-box" id="chartBox">
+            <!-- band above the chart -->
+            <div class="chart-top-band">
+                <div class="band-left"><div class="ohlc-strip" id="ohlcDisplay">O: 0 | H: 0 | L: 0 | C: 0</div></div>
+                <div class="round-timer" id="roundTimer">
+                    <div class="ring-wrap"><svg width="50" height="50" viewBox="0 0 64 64">
+                        <circle cx="32" cy="32" r="31" fill="rgba(9,12,19,0.82)"></circle>
+                        <g transform="rotate(-90 32 32)" fill="none" stroke-width="6">
+                            <circle id="arcGreenDim" cx="32" cy="32" r="25" stroke="#10b981" opacity="0.22"></circle>
+                            <circle id="arcYellowDim" cx="32" cy="32" r="25" stroke="#facc15" opacity="0.22"></circle>
+                            <circle id="arcRedDim" cx="32" cy="32" r="25" stroke="#f43f5e" opacity="0.22"></circle>
+                            <circle id="arcGreen" cx="32" cy="32" r="25" stroke="#10b981"></circle>
+                            <circle id="arcYellow" cx="32" cy="32" r="25" stroke="#facc15"></circle>
+                            <circle id="arcRed" cx="32" cy="32" r="25" stroke="#f43f5e"></circle>
+                        </g>
+                        <circle id="ringHand" cx="32" cy="7" r="4.5" fill="#ffffff" stroke="#0b0f17" stroke-width="1.5"></circle>
+                    </svg>
+                    <div class="round-timer-text" id="roundTimerText">3:00</div></div>
+                    <div class="round-zone" id="roundZoneLabel">READY</div>
+                </div>
+                <div class="band-right">
+                    <div class="pattern-alert-badge" id="patternBadge">HAMMER</div>
+                    <div class="bias-chip" id="biasChip">BIAS: NEUTRAL</div>
+                </div>
+            </div>
+
+            <div class="canvas-wrap">
+                <div class="book-popup" id="bookPopup">
+                    <div class="bp-head" id="bpTitle">PROFIT BOOKING</div>
+                    <div id="bpBody"></div>
+                    <button class="bp-btn" id="bpBtn" onclick="manualSquareOff('Booked from alert')">CLOSE POSITION</button>
+                </div>
+                <div class="chart-legend">
+                    <span style="color:#00e5ff;">━ 9 EMA</span>
+                    <span style="color:#fb923c;">━ 21 EMA</span>
+                    <span style="color:#facc15;">━ VWAP</span>
+                    <span style="color:#64748b;">█ VOL</span>
+                </div>
+                <canvas id="candleChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: CHIP STORE -->
+    <div id="screen3">
+        <div class="chain-wrapper" style="min-height:420px;">
+            <div class="section-title">
+                <span>CHIP STORE</span>
+            </div>
+            <p style="font-size:12px; color:#94a3b8;">Choose a chip pack. Chips are virtual only. Prices in USD.</p>
+            <div class="store-grid" id="storeGrid"></div>
+            <p id="storeNote" style="font-size:10.5px; color:#94a3b8; line-height:1.55;">Chips have no cash value, cannot be withdrawn or exchanged, and are not an investment. Buy only if you are 18+ or have a parent or guardian's permission.</p>
+            <div style="margin-top:14px; font-size:11.5px; color:#cbd5e1; background:#0f141f; border:1px solid #222c3d; border-radius:8px; padding:10px 12px; line-height:1.6;">
+                <b style="color:#34d399;">Free chips:</b> Daily Grant +V$10K (every 24h) · 2-Hour Bonus +V$5K · 5-Game Bonus +V$5K after every 5 games. Find them on the Option Chain page.
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="terminal-status-bar">
+        <div style="color:#94a3b8;">Pro Trading Simulator · virtual chips only</div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button class="terminal-rules-btn" onclick="goPage(3)"><span>⭐</span><span>Store</span></button>
+            <button class="terminal-rules-btn" onclick="openDisclaimer()"><span>⚖️</span><span>Disclaimer</span></button>
+            <button class="terminal-rules-btn" onclick="openPrivacy()"><span>🔒</span><span>Privacy Policy</span></button>
+            <button class="terminal-rules-btn" onclick="openJournal()"><span>📒</span><span>Journal</span></button>
+            <button class="terminal-rules-btn" onclick="openRulesModal('guide')"><span>📖</span><span>How to Play</span></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- STORAGE ----------
+    function safeGet(key, def) { try { const v = localStorage.getItem(key); return v !== null ? v : def; } catch(e) { return def; } }
+    function safeSet(key, val) { try { localStorage.setItem(key, val); } catch(e) {} }
+    // one-time clean start: removes every save written by earlier test builds
+    (function () { try { if (localStorage.getItem('vTradeBuild') !== 'clean-1') { Object.keys(localStorage).filter(k => k.indexOf('vTrade') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('vTradeBuild', 'clean-1'); } } catch (e) {} })();
+
+    // ---------- AUDIO ----------
+    class TerminalAudioEngine {
+        constructor() { this.ctx = null; this.master = null; this.muted = safeGet('vTradeMuted', 'false') === 'true'; }
+        init() {
+            if (!this.ctx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) { this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 1.0;
+                    // limiter: lets every sound play at full loudness without crackling
+                    const comp = this.ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.12;
+                    this.master.connect(comp); comp.connect(this.ctx.destination); }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        }
+        setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 1.0; }
+        tone(freq, dur, type = 'sine', vol = 0.2, slideTo = null, delay = 0) {
+            try {
+                this.init();
+                if (!this.ctx || this.muted) return;
+                const t = this.ctx.currentTime + delay;
+                const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                o.type = type;
+                o.frequency.setValueAtTime(freq, t);
+                if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(Math.min(0.95, vol * 2.6), t + 0.01);   // full loudness
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                o.connect(g); g.connect(this.master);
+                o.start(t); o.stop(t + dur + 0.03);
+            } catch(e) {}
+        }
+        // continuous chart sound: a short blip on every price update (higher pitch = price up, lower = price down), a deep pulse each second in the yellow/red zone
+        playTick(up, mag) { const m = Math.min(1, mag); this.tone(up ? 620 + m * 700 : 520 - m * 260, 0.055, 'sine', 0.13 + m * 0.1); }
+        // heartbeat: "lub-dub" built from a deep thump plus a short click so it is felt on laptop and phone speakers alike
+        playHeartbeat(intensity) {
+            const v = 0.5 + 0.4 * intensity;
+            this.tone(62, 0.17, 'sine', v, 38);            this.tone(140, 0.07, 'triangle', v * 0.45, 80);
+            this.tone(55, 0.2, 'sine', v * 0.8, 34, 0.2);  this.tone(120, 0.07, 'triangle', v * 0.35, 70, 0.2);
+        }
+        playPulse(red) { this.tone(red ? 150 : 95, red ? 0.16 : 0.12, 'sine', red ? 0.32 : 0.22, red ? 90 : 60); }
+        playOrderBeep() { this.tone(880, 0.09, 'sine', 0.2, 1760); }
+        playClick() { this.tone(520, 0.04, 'square', 0.05); }
+        playProfitCash() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.22, null, i * 0.07)); }
+        playLossBuzzer() { this.tone(180, 0.28, 'sawtooth', 0.22, 70); this.tone(120, 0.3, 'square', 0.08, 60, 0.12); }
+        playShockBoom(isPump) { this.tone(isPump ? 150 : 600, 0.4, 'sine', 0.35, isPump ? 900 : 70); this.tone(isPump ? 300 : 500, 0.25, 'triangle', 0.1, isPump ? 1400 : 90, 0.05); }
+        playWarn() { this.tone(1000, 0.08, 'square', 0.1); this.tone(1000, 0.08, 'square', 0.1, null, 0.14); }
+        playAlert() { this.tone(740, 0.12, 'triangle', 0.18); this.tone(988, 0.16, 'triangle', 0.18, null, 0.12); }
+        playRedAlarm() { [0, 0.2, 0.4].forEach(d => this.tone(1250, 0.13, 'square', 0.13, 850, d)); }
+        playUnlock() { [392, 523.25, 659.25, 783.99, 1046.5, 1567.98].forEach((f, i) => this.tone(f, 0.45, 'triangle', 0.22, null, i * 0.1)); }
+    }
+    const soundFx = new TerminalAudioEngine();
+
+    // ---------- SOUNDTRACK ----------
+    // A generative dark-synth score (A minor: Am - F - C - G) built live with Web Audio, so there are no audio files to license.
+    // It follows the game: calm pulse in the green zone, driving bass + arpeggio + hats in the yellow, full 16th-note
+    // pounding with snare and a riser in the red. Tempo climbs from 98 to 140 BPM. The kick doubles as the "heartbeat".
+    class MusicEngine {
+        constructor(fx) { this.fx = fx; this.timer = null; this.step = 0; this.nextT = 0; this.bus = null; this.dly = null; this.nb = null; this.lastRiser = -1; this.getState = () => ({ mode: 'idle', age: 0 }); this.onBeat = null; }
+        start() {
+            const c = this.fx.ctx; if (!c || this.timer) return;
+            this.bus = c.createGain(); this.bus.gain.value = 0.8; this.bus.connect(this.fx.master);
+            this.dly = c.createDelay(1); this.dly.delayTime.value = 0.3;
+            const fb = c.createGain(); fb.gain.value = 0.38; const wet = c.createGain(); wet.gain.value = 0.3;
+            const dlp = c.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2600;
+            this.dly.connect(dlp); dlp.connect(fb); fb.connect(this.dly); dlp.connect(wet); wet.connect(this.bus);
+            const len = c.sampleRate; this.nb = c.createBuffer(1, len, c.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            this.nextT = c.currentTime + 0.12; this.step = 0;
+            this.timer = setInterval(() => this.pump(), 25);
+        }
+        bpmFor(s) {
+            if (s.mode !== 'game') return 84;
+            const a = s.age;
+            if (a < ZONE_GREEN_S) return 98 + 6 * (a / ZONE_GREEN_S);
+            if (a < ZONE_RED_START) return 108 + 14 * ((a - ZONE_GREEN_S) / (ZONE_RED_START - ZONE_GREEN_S));
+            return 128 + 12 * Math.min(1, (a - ZONE_RED_START) / DECAY_S);
+        }
+        stop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+        pump() {
+            const c = this.fx.ctx; if (!c) return;
+            if (this.fx.muted || c.state !== 'running') { this.nextT = c.currentTime + 0.12; return; }
+            if (this.nextT < c.currentTime - 0.3) this.nextT = c.currentTime + 0.05;
+            let guard = 0;
+            while (this.nextT < c.currentTime + 0.15 && guard++ < 8) {
+                const st = this.getState();
+                this.sched(this.step, this.nextT, st);
+                this.nextT += 60 / this.bpmFor(st) / 4; this.step++;
+            }
+        }
+        voice(type, f, t, dur, vol, o) {
+            o = o || {}; const c = this.fx.ctx, osc = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+            osc.type = type; osc.frequency.setValueAtTime(f, t); if (o.det) osc.detune.value = o.det;
+            lp.type = 'lowpass'; lp.frequency.setValueAtTime(o.lp || 2000, t); if (o.lpEnd) lp.frequency.exponentialRampToValueAtTime(o.lpEnd, t + dur);
+            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (o.att || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(lp); lp.connect(g); g.connect(this.bus);
+            if (o.send) { const sg = c.createGain(); sg.gain.value = o.send; g.connect(sg); sg.connect(this.dly); }
+            osc.start(t); osc.stop(t + dur + 0.05);
+        }
+        kick(t, vol) {
+            const c = this.fx.ctx, o = c.createOscillator(), g = c.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
+            g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+            o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + 0.32);
+            this.noise(t, 0.015, 'highpass', 2500, vol * 0.25);
+        }
+        noise(t, dur, type, freq, vol, sweepTo) {
+            const c = this.fx.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+            src.buffer = this.nb; f.type = type; f.frequency.setValueAtTime(freq, t); if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + Math.min(0.01, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            src.connect(f); f.connect(g); g.connect(this.bus); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+        }
+        sched(step, t, st) {
+            const c = this.fx.ctx, game = st.mode === 'game', lvl = !game ? -1 : (st.age < ZONE_GREEN_S ? 0 : (st.age < ZONE_RED_START ? 1 : 2));
+            const bar = Math.floor(step / 16) % 4, s = step % 16;
+            const roots = [45, 41, 48, 43], mins = [true, false, false, false];
+            const root = roots[bar], third = mins[bar] ? 3 : 4, tones = [0, third, 7, 12, 7, third];
+            const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+            const stepDur = 60 / this.bpmFor(st) / 4, barDur = stepDur * 16;
+            const inten = game ? Math.min(1, st.age / T_SECONDS) : 0;
+            // pad: a slow, wide chord every bar (always, quieter when idle)
+            if (s === 0) {
+                [0, third, 7].forEach((iv, k) => [-7, 7].forEach(det => this.voice('sawtooth', mtof(root + 12 + iv), t, barDur * 0.98, (game ? 0.05 : 0.035), { att: barDur * 0.35, det, lp: 500 + inten * 1100, lpEnd: 900 + inten * 1800 })));
+            }
+            let beat = false;
+            // kick = heartbeat: lub-dub in the green zone, four-on-the-floor afterwards
+            if (game) {
+                if (lvl === 0) { if (s === 0 || s === 8) { this.kick(t, 0.95); beat = true; } else if (s === 3 || s === 11) this.kick(t, 0.5); }
+                else if (s % 4 === 0) { this.kick(t, 1.0); beat = true; }
+            } else if (s === 0) this.kick(t, 0.35);
+            // bass
+            if (game) {
+                const sparse = lvl === 0 ? (s === 0 || s === 8 || s === 14) : (s % 2 === 0);
+                if (sparse) {
+                    const m = root + ((lvl > 0 && (s % 8 === 6)) ? 12 : 0);
+                    this.voice('sawtooth', mtof(m), t, stepDur * (lvl === 0 ? 3 : 1.7), 0.34, { lp: 260 + lvl * 320, lpEnd: 120, att: 0.004 });
+                    this.voice('sine', mtof(m - 12), t, stepDur * (lvl === 0 ? 3 : 1.7), 0.4, { att: 0.004 });
+                }
+            }
+            // arpeggio (pluck through a ping-pong style delay)
+            const arpOn = lvl === 1 ? (s % 2 === 0) : lvl === 2 ? true : (!game && s % 4 === 0);
+            if (arpOn) {
+                const idx = lvl === 2 ? s : (lvl === 1 ? s / 2 : s / 4);
+                const n = root + 24 + tones[Math.floor(idx) % tones.length];
+                this.voice('sawtooth', mtof(n), t, stepDur * 2.2, game ? 0.11 : 0.07, { lp: 3200, lpEnd: 450, send: 0.5 });
+                this.voice('square', mtof(n + 12), t, stepDur * 1.2, game ? 0.035 : 0.02, { lp: 4000, lpEnd: 800, send: 0.3 });
+            }
+            // hats
+            if (lvl === 1 && s % 4 === 2) this.noise(t, 0.05, 'highpass', 7500, 0.16);
+            if (lvl === 2) this.noise(t, s % 2 ? 0.03 : 0.06, 'highpass', 7500, s % 2 ? 0.1 : 0.2);
+            // snare / clap
+            if (lvl === 2 && (s === 4 || s === 12)) { this.noise(t, 0.16, 'bandpass', 1900, 0.42); this.voice('triangle', 190, t, 0.09, 0.3, { lp: 1500, lpEnd: 300 }); }
+            else if (lvl === 1 && s === 12) this.noise(t, 0.12, 'bandpass', 1900, 0.2);
+            // riser into the end of the game
+            if (game && st.age >= T_SECONDS - 12 && s === 0 && this.lastRiser !== step) { this.lastRiser = step; this.noise(t, barDur, 'highpass', 500, 0.3, 9000); }
+            if (beat && this.onBeat) { const lv = lvl; setTimeout(() => { try { this.onBeat(lv); } catch (e) {} }, Math.max(0, (t - c.currentTime) * 1000)); }
+        }
+    }
+    const music = new MusicEngine(soundFx);
+    document.addEventListener('pointerdown', () => { soundFx.init(); music.start(); }, { once: true });
+    document.addEventListener('pointerdown', () => soundFx.init(), { once: true });
+    function toggleMute() { const m = !soundFx.muted; soundFx.setMuted(m); safeSet('vTradeMuted', m); refreshMuteBtn(); if (!m) soundFx.playOrderBeep(); }
+    function refreshMuteBtn() { document.getElementById('btnMute').innerText = soundFx.muted ? '🔇' : '🔊'; }
+
+    // ---------- VISUAL EFFECTS ----------
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fctx = fxCanvas.getContext('2d');
+    let fxParticles = [], fxFlash = 0, fxFlashColor = '#f23645', fxAnim = false;
+    function sizeFx() { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
+    sizeFx();
+    window.addEventListener('resize', sizeFx);
+    function fxLoop() {
+        fctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        if (fxFlash > 0) { fctx.globalAlpha = Math.min(0.35, fxFlash); fctx.fillStyle = fxFlashColor; fctx.fillRect(0, 0, fxCanvas.width, fxCanvas.height); fctx.globalAlpha = 1; fxFlash -= 0.025; }
+        fxParticles = fxParticles.filter(p => p.life > 0);
+        fxParticles.forEach(p => {
+            p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life -= 1; p.rot += p.vr;
+            fctx.save(); fctx.globalAlpha = Math.min(1, p.life / 30); fctx.translate(p.x, p.y); fctx.rotate(p.rot);
+            fctx.fillStyle = p.c; fctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); fctx.restore();
+        });
+        if (fxParticles.length || fxFlash > 0) requestAnimationFrame(fxLoop);
+        else { fxAnim = false; fctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height); }
+    }
+    function startFx() { if (!fxAnim) { fxAnim = true; requestAnimationFrame(fxLoop); } }
+    function fxConfetti(count = 110) {
+        const cols = ['#facc15', '#34d399', '#38bdf8', '#f472b6', '#fb923c', '#a78bfa'];
+        for (let i = 0; i < count; i++) fxParticles.push({ x: fxCanvas.width / 2 + (Math.random() - 0.5) * 160, y: fxCanvas.height * 0.3, vx: (Math.random() - 0.5) * 12, vy: -Math.random() * 10 - 2, g: 0.28, life: 90 + Math.random() * 60, s: 6 + Math.random() * 6, c: cols[i % cols.length], rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4 });
+        startFx();
+    }
+    function fxShock(isPump) {
+        const col = isPump ? '#10b981' : '#f23645';
+        fxFlashColor = col; fxFlash = 0.35;
+        for (let i = 0; i < 70; i++) fxParticles.push({ x: Math.random() * fxCanvas.width, y: isPump ? fxCanvas.height + 10 : -10, vx: (Math.random() - 0.5) * 2, vy: (isPump ? -1 : 1) * (4 + Math.random() * 8), g: 0, life: 60 + Math.random() * 30, s: 4 + Math.random() * 5, c: col, rot: 0, vr: 0 });
+        startFx();
+    }
+    function fxLossFlash() { fxFlashColor = '#f23645'; fxFlash = 0.3; startFx(); }
+
+    // ---------- CONFIG ----------
+    // LOT VALUE: one lot costs exactly lotValue dollars when an at-the-money option is bought at the start of a game
+    // (BTC $7,000, every other asset $5,000). Units per lot are derived from that, so the maths is exact for every asset.
+    const indexConfigs = {
+        BTC:    { name: 'BTC/USD',    baseSpot: 84000, step: 400,  dec: 2, lotValue: 7000 },
+        ETH:    { name: 'ETH/USD',    baseSpot: 2600,  step: 12.5, dec: 2, lotValue: 5000 },
+        NASDAQ: { name: 'NASDAQ 100', baseSpot: 20400, step: 100,  dec: 2, lotValue: 5000 },
+        SPY:    { name: 'S&P 500',    baseSpot: 5850,  step: 25,   dec: 2, lotValue: 5000 },
+        CRUDE:  { name: 'CRUDE OIL',  baseSpot: 73.5,  step: 0.35, dec: 3, lotValue: 5000 },
+        NVDA:   { name: 'NVIDIA',     baseSpot: 138.0, step: 0.65, dec: 3, lotValue: 5000 }
+    };
+    const T_SECONDS = 180;                 // one game = 180 seconds
+    const ZONE_GREEN_S = 60;               // green  0-60s
+    const ZONE_YELLOW_S = 90;              // yellow 60-150s
+    const ZONE_RED_START = ZONE_GREEN_S + ZONE_YELLOW_S;   // red 150-180s (the only time-decay window)
+    const DECAY_S = T_SECONDS - ZONE_RED_START;            // 30
+    const SIGMA_PTS = 1500;                // std-dev of a full-length move, in points (drives option prices)
+    const ATM_FACTOR = 0.3989422804014327; // 1/sqrt(2*pi): ATM option price = SIGMA * ATM_FACTOR
+
+    function ptOf(cfg) { return cfg.step / 400; }                                  // price units in 1 point
+    function atmUnits(cfg) { return SIGMA_PTS * ptOf(cfg) * ATM_FACTOR; }          // ATM option price (price units) at game start
+    function lotQty(cfg) { return cfg.lotValue / atmUnits(cfg); }                   // units in 1 lot
+    function pointValue(cfg) { return lotQty(cfg) * ptOf(cfg); }                    // $ per point per lot
+
+    const FEE_PER_LOT = 3;
+    const SHORT_MARGIN_MULT = 8;
+    const RETAIL_MAX_ORDER = 2000000;      // $2M per order below God Mode
+    const GOD_UNLOCK_EQUITY = 10000000;    // $10M
+    const GOD_SHOT_COST = 2500000;         // $2.5M per pump/dump
+    const GOD_SHOT_POINTS = 200;
+    const SUPPORT_EMAIL = 'anurag1964@gmail.com';              // put your support email here: it appears in the Privacy Policy
+
+    const DAILY_GRANT = 10000, DAILY_MS = 86400000;
+    const HOURLY_GRANT = 5000, HOURLY_MS = 7200000;
+    const GAME_BONUS = 5000, GAMES_PER_AD = 5;     // +5K for every 5 completed games
+
+    const CHIP_PACKS = [
+        { id: 'chips_pack_starter', name: 'Starter Pack',  usd: 0.99, chips: 50000,    tag: 'TRY IT' },
+        { id: 'chips_pack_bronze',  name: 'Booster Pack',  usd: 1.99, chips: 300000,   tag: 'GREAT START' },
+        { id: 'chips_pack_popular', name: 'Trader Pack',   usd: 5,    chips: 2000000,  tag: 'POPULAR' },
+        { id: 'chips_pack_value',   name: 'Pro Pack',      usd: 10,   chips: 5000000,  tag: 'PRO TRADER' },
+        { id: 'chips_pack_vip',     name: 'God Mode Pack', usd: 15,   chips: 10000000, tag: 'UNLOCKS GOD MODE' },
+        { id: 'chips_pack_emperor', name: 'Mega Pack',     usd: 60,   chips: 50000000, tag: 'BEST VALUE' }
+    ];
+
+    // ---------- NUMBER FORMATTING (global style: K, M, B) ----------
+    function trimNum(x, d) { return parseFloat(x.toFixed(d)).toString(); }
+    function compact(a) {
+        const U = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+        for (let i = 0; i < U.length; i++) {
+            const u = U[i][0], s = U[i][1];
+            if (a >= u) {
+                const v = a / u, str = trimNum(v, v >= 100 ? 1 : 2);
+                if (parseFloat(str) >= 1000 && i > 0) return trimNum(a / U[i - 1][0], 2) + U[i - 1][1];
+                return str + s;
+            }
+        }
+        return String(Math.round(a));
+    }
+    function fm(v) { const a = Math.abs(v); return (v < 0 && Math.round(a) > 0 ? '-' : '') + 'V$' + compact(a); }
+    function fm2(v) { const a = Math.abs(v); if (a >= 1000) return (v < 0 ? '-' : '') + 'V$' + compact(a); return (v < 0 && a >= 0.005 ? '-' : '') + 'V$' + a.toFixed(2); }
+    function fmShort(v) { return fm(v); }
+    function fp(v, idx = currentIndex) { return Number(v).toFixed(indexConfigs[idx].dec); }
+    function fmtHMS(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}`; }
+
+    // ---------- STATE ----------
+    let currentIndex = safeGet('vTradeCurrentIndex', 'BTC');
+    if (!indexConfigs[currentIndex]) currentIndex = 'BTC';
+
+    let availableMargin = parseFloat(safeGet('vTradeMargin', '50000'));
+    if (!isFinite(availableMargin)) availableMargin = 50000;
+    let usedMargin = parseFloat(safeGet('vTradeUsedMargin', '0')) || 0;
+    let godSpent = parseFloat(safeGet('vTradeGodSpent', '0')) || 0;   // pump/dump chips spent since the last settled game
+    let activeTrade = null;
+    try { activeTrade = JSON.parse(safeGet('vTradeActiveTrade', 'null')); } catch(e) {}
+    // saves from older builds (different lot maths) are refunded and cleared
+    if (activeTrade && (typeof activeTrade.ageMs !== 'number' || activeTrade.v !== 4 || !indexConfigs[activeTrade.index])) {
+        availableMargin += (activeTrade.totalCost || usedMargin || 0); usedMargin = 0; activeTrade = null;
+    } else if (activeTrade) currentIndex = activeTrade.index;
+    if (!activeTrade) usedMargin = 0;
+
+    let lastDailyClaim = parseInt(safeGet('vTradeDailyBonusTimestamp', '0')) || 0;
+    let lastHourlyClaim = parseInt(safeGet('vTradeHourlyClaim', '0')) || 0;
+    let gamesTowardAd = parseInt(safeGet('vTradeGamesToAd', '0')) || 0;
+    let isOperatorUnlocked = safeGet('vTradeOperatorUnlocked', 'false') === 'true';   // God Mode (lifetime once unlocked)
+    let journal = []; try { journal = JSON.parse(safeGet('vTradeJournal', '[]')) || []; } catch(e) { journal = []; }
+
+    let pendingOrder = { type: 'CE', strike: 0, price: 0, lots: 1 };
+
+    function saveState() {
+        safeSet('vTradeMargin', availableMargin);
+        safeSet('vTradeUsedMargin', usedMargin);
+        safeSet('vTradeGodSpent', godSpent);
+        safeSet('vTradeCurrentIndex', currentIndex);
+        safeSet('vTradeActiveTrade', JSON.stringify(activeTrade));
+        safeSet('vTradeDailyBonusTimestamp', lastDailyClaim);
+        safeSet('vTradeHourlyClaim', lastHourlyClaim);
+        safeSet('vTradeGamesToAd', gamesTowardAd);
+        safeSet('vTradeOperatorUnlocked', isOperatorUnlocked);
+    }
+    function saveJournal() { safeSet('vTradeJournal', JSON.stringify(journal.slice(-60))); }
+
+    // ---------- OPTION PRICING (normal model: smooth delta) ----------
+    // Time value stays FULL until the last 30 seconds, then melts to zero (square-root shape). Prices are in price units.
+    function nPdf(x) { return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
+    function nCdf(x) {
+        const t = 1 / (1 + 0.2316419 * Math.abs(x));
+        const d = 0.3989423 * Math.exp(-x * x / 2);
+        const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+        return x > 0 ? 1 - p : p;
+    }
+    function getPremiums(strike, idx, S, ageSec) {
+        const cfg = indexConfigs[idx], pt = ptOf(cfg);
+        const rem = Math.max(0, T_SECONDS - ageSec);
+        const sd = SIGMA_PTS * pt * Math.sqrt(Math.min(1, rem / DECAY_S));
+        const diff = S - strike;
+        let call;
+        if (sd < 1e-9) call = Math.max(0, diff);
+        else { const d = diff / sd; call = diff * nCdf(d) + sd * nPdf(d); }
+        call = Math.max(0, call);
+        const put = Math.max(0, call - diff);
+        const floor = rem <= 0 ? 0 : cfg.step * 0.0005;   // tiny floor while the game runs; an out-of-the-money option settles at exactly 0
+        return { callLTP: Math.max(floor, call), putLTP: Math.max(floor, put), callIntrinsic: Math.max(0, diff), putIntrinsic: Math.max(0, -diff), remainingTime: Math.max(0, Math.ceil(T_SECONDS - ageSec)) };
+    }
+
+    // ---------- TOAST / MODALS ----------
+    let toastTimer = null;
+    function showToast(msg) {
+        const t = document.getElementById('gameToast');
+        t.innerText = msg; t.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+    }
+    if (safeGet('vTradeLegalAccepted_v3', 'false') === 'true') document.getElementById('disclaimerModal').style.display = 'none';
+    function acceptDisclaimer() { soundFx.init(); safeSet('vTradeLegalAccepted_v3', 'true'); document.getElementById('disclaimerModal').style.display = 'none'; }
+    function openDisclaimer() {
+        document.getElementById('btnAccept').innerText = 'Close';
+        document.getElementById('disclaimerModal').style.display = 'flex';
+    }
+    function openPrivacy() {
+        document.getElementById('privacyContact').innerText = SUPPORT_EMAIL ? `Contact: ${SUPPORT_EMAIL}` : '';
+        document.getElementById('privacyModal').style.display = 'flex';
+    }
+    function closePrivacy() { document.getElementById('privacyModal').style.display = 'none'; }
+    function openRulesModal(tab = 'guide') { soundFx.playOrderBeep(); switchRulesTab(tab); document.getElementById('rulesModal').style.display = 'flex'; }
+    function closeRulesModal() { document.getElementById('rulesModal').style.display = 'none'; }
+    function switchRulesTab(tab) {
+        ['guide', 'chips', 'god'].forEach(t => {
+            const cap = t.charAt(0).toUpperCase() + t.slice(1);
+            document.getElementById('tabBtn' + cap).classList.toggle('active', t === tab);
+            document.getElementById('tabContent' + cap).style.display = (t === tab) ? 'block' : 'none';
+        });
+    }
+    function closeGodUnlock() { document.getElementById('godUnlockModal').style.display = 'none'; }
+    function openJournal() {
+        soundFx.playOrderBeep();
+        const n = journal.length, wins = journal.filter(j => j.pnl >= 0).length;
+        const total = journal.reduce((a, j) => a + j.pnl, 0);
+        const best = n ? Math.max(...journal.map(j => j.pnl)) : 0, worst = n ? Math.min(...journal.map(j => j.pnl)) : 0;
+        let rows = journal.slice(-12).reverse().map(j => `<tr><td>${new Date(j.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td><td>${j.label}</td><td style="color:${j.pnl >= 0 ? '#34d399' : '#f87171'}; font-weight:800;">${j.pnl >= 0 ? '+' : ''}${fm2(j.pnl)}</td><td style="color:#94a3b8;">${j.reason || ''}</td></tr>`).join('');
+        if (!rows) rows = `<tr><td colspan="4" style="color:#64748b; padding:14px;">No trades yet. Place your first trade!</td></tr>`;
+        document.getElementById('journalBody').innerHTML = `
+            <div class="stat-grid">
+                <div class="stat-box"><small>TRADES</small><b>${n}</b></div>
+                <div class="stat-box"><small>WIN RATE</small><b style="color:#38bdf8;">${n ? (wins / n * 100).toFixed(0) : 0}%</b></div>
+                <div class="stat-box"><small>NET P&L</small><b style="color:${total >= 0 ? '#34d399' : '#f87171'};">${total >= 0 ? '+' : ''}${fm2(total)}</b></div>
+                <div class="stat-box"><small>BEST</small><b style="color:#34d399;">${fm2(best)}</b></div>
+                <div class="stat-box"><small>WORST</small><b style="color:#f87171;">${fm2(worst)}</b></div>
+                <div class="stat-box"><small>EQUITY</small><b style="color:#facc15;">${fm(equity())}</b></div>
+            </div>
+            <table class="journal-table"><thead><tr><th>TIME</th><th>CONTRACT</th><th>P&L</th><th>EXIT</th></tr></thead><tbody>${rows}</tbody></table>`;
+        document.getElementById('journalModal').style.display = 'flex';
+    }
+    function closeJournal() { document.getElementById('journalModal').style.display = 'none'; }
+
+    // ---------- REWARDS ----------
+    function claimDailyBonus() {
+        const diff = Date.now() - lastDailyClaim;
+        if (diff >= 0 && diff < DAILY_MS) { showToast(`Daily grant ready in ${fmtHMS(DAILY_MS - diff)}`); return; }
+        if (diff < 0) { showToast("Device clock looks wrong. Fix it to claim."); return; }
+        availableMargin += DAILY_GRANT; lastDailyClaim = Date.now();
+        saveState(); updateUI(); updateRewardLabels();
+        soundFx.playProfitCash(); fxConfetti(60);
+        showToast(`🎉 +${fm(DAILY_GRANT)} Daily Grant credited!`);
+    }
+    function claimHourlyBonus() {
+        const diff = Date.now() - lastHourlyClaim;
+        if (diff >= 0 && diff < HOURLY_MS) { showToast(`2-hour bonus ready in ${fmtHMS(HOURLY_MS - diff)}`); return; }
+        if (diff < 0) { showToast("Device clock looks wrong. Fix it to claim."); return; }
+        availableMargin += HOURLY_GRANT; lastHourlyClaim = Date.now();
+        saveState(); updateUI(); updateRewardLabels();
+        soundFx.playProfitCash(); fxConfetti(40);
+        showToast(`🎁 +${fm(HOURLY_GRANT)} Bonus credited!`);
+    }
+    function updateRewardLabels() {
+        const now = Date.now();
+        const dd = now - lastDailyClaim, dBtn = document.getElementById('btnClaimDaily'), dLbl = document.getElementById('dailyLabel');
+        if (dd < DAILY_MS) { dBtn.style.opacity = '0.45'; dLbl.innerText = `Next in ${fmtHMS(DAILY_MS - Math.max(dd, 0))}`; }
+        else { dBtn.style.opacity = '1'; dLbl.innerText = `+${fm(DAILY_GRANT)} · Ready!`; }
+        const hd = now - lastHourlyClaim, hBtn = document.getElementById('btnClaimHourly'), hLbl = document.getElementById('hourlyLabel');
+        if (hd < HOURLY_MS) { hBtn.style.opacity = '0.45'; hLbl.innerText = `Next in ${fmtHMS(HOURLY_MS - Math.max(hd, 0))}`; }
+        else { hBtn.style.opacity = '1'; hLbl.innerText = `+${fm(HOURLY_GRANT)} · Ready!`; }
+        const aBtn = document.getElementById('btnWatchAd'), aLbl = document.getElementById('adLabel');
+        if (gamesTowardAd >= GAMES_PER_AD) { aBtn.style.opacity = '1'; aLbl.innerText = `Ready! (${Math.floor(gamesTowardAd / GAMES_PER_AD)} bonus waiting)`; }
+        else { aBtn.style.opacity = '0.45'; aLbl.innerText = `Games ${gamesTowardAd}/${GAMES_PER_AD} · play ${GAMES_PER_AD - gamesTowardAd} more`; }
+        document.getElementById('godCardLabel').innerText = isOperatorUnlocked ? 'OPEN for life · Pump/Dump on chart' : `Unlocks at ${fm(GOD_UNLOCK_EQUITY)}`;
+        document.getElementById('godBadge').innerText = isOperatorUnlocked ? '👑 GOD MODE' : '🔒 GOD MODE';
+    }
+
+    // ---------- 5-GAME BONUS ----------
+    function claimGameBonus() {
+        if (gamesTowardAd < GAMES_PER_AD) { showToast(`Complete ${GAMES_PER_AD - gamesTowardAd} more game(s) to unlock this bonus`); return; }
+        gamesTowardAd = Math.max(0, gamesTowardAd - GAMES_PER_AD);
+        availableMargin += GAME_BONUS;
+        saveState(); updateUI(); updateRewardLabels();
+        soundFx.playProfitCash(); fxConfetti(50);
+        showToast(`🎁 5-Game Bonus! +${fm(GAME_BONUS)} credited`);
+    }
+
+    // ---------- AMAZON IAP BRIDGE & CHIP STORE (page 3) ----------
+    let iapBusy = false;
+    let amazonPrices = {};
+    let processedReceipts = [];
+    try { processedReceipts = JSON.parse(safeGet('vTradeReceipts', '[]')) || []; } catch(e) {}
+
+    function usdStr(v) { return '$' + (v % 1 === 0 ? v.toFixed(0) : v.toFixed(2)); }
+
+    function renderStore() {
+        document.getElementById('storeGrid').innerHTML = CHIP_PACKS.map(p => `
+            <div class="pack-card ${p.tag ? 'hot' : ''}">
+                ${p.tag ? `<div class="pack-tag">${p.tag}</div>` : ''}
+                <div class="pack-name" style="font-size:11px;font-weight:800;color:#fde68a;letter-spacing:.05em;margin-bottom:2px;">${p.name}</div>
+                <div class="pack-chips">${compact(p.chips)}</div>
+                <div class="pack-sub">virtual chips</div>
+                <button class="pack-buy" onclick="buyPack('${p.id}')">${amazonPrices[p.id] || usdStr(p.usd)}</button>
+            </div>`).join('');
+    }
+
+    function buyPack(sku) {
+        if (iapBusy) { showToast("Purchase in progress, please wait..."); return; }
+        if (!navigator.onLine) { showToast("⚠️ No internet connection. Please connect and try again."); return; }
+        soundFx.playClick();
+        if (window.AndroidIAP && typeof window.AndroidIAP.purchase === 'function') {
+            iapBusy = true;
+            showToast("Connecting to Amazon Appstore...");
+            window.AndroidIAP.purchase(sku);
+            setTimeout(() => { iapBusy = false; }, 15000);
+        } else {
+            showToast("Purchases work inside the Amazon Appstore app.");
+        }
+    }
+
+    window.onAmazonPricesLoaded = function(jsonStr) {
+        try {
+            const data = JSON.parse(jsonStr);
+            Object.assign(amazonPrices, data);
+            if (currentPage === 3) renderStore();
+        } catch(e) {}
+    };
+
+    window.onAmazonPurchaseSuccess = function(sku, receiptId) {
+        iapBusy = false;
+        if (receiptId && processedReceipts.includes(receiptId)) return;
+        const pack = CHIP_PACKS.find(p => p.id === sku);
+        if (!pack) return;
+        if (receiptId) {
+            processedReceipts.push(receiptId);
+            safeSet('vTradeReceipts', JSON.stringify(processedReceipts.slice(-100)));
+        }
+        availableMargin += pack.chips;
+        saveState(); updateUI(); updateRewardLabels();
+        soundFx.playProfitCash(); fxConfetti(100);
+        showToast(`🎉 +${compact(pack.chips)} Virtual Chips credited!`);
+    };
+
+    window.onAmazonPurchaseFailed = function(reason) {
+        iapBusy = false;
+        showToast(reason ? `Purchase not completed: ${reason}` : "Purchase cancelled.");
+    };
+
+    // ---------- LOW BALANCE & 3-MIN GOD MODE POPUPS ----------
+    let lastLowBalShown = 0;
+    function openLowBalModal() {
+        if (anyModalOpen() || gameExited) return;
+        document.getElementById('lowBalModal').style.display = 'flex';
+    }
+    function closeLowBalModal() { document.getElementById('lowBalModal').style.display = 'none'; }
+
+    function openGodPromoModal() {
+        if (isOperatorUnlocked || anyModalOpen() || gameExited) return;
+        document.getElementById('godPromoModal').style.display = 'flex';
+    }
+    function closeGodPromoModal() { document.getElementById('godPromoModal').style.display = 'none'; }
+
+    setInterval(() => {
+        if (!isOperatorUnlocked && !anyModalOpen() && !gameExited) {
+            openGodPromoModal();
+        }
+    }, 180000);
+
+    setInterval(() => {
+        const now = Date.now();
+        if (!activeTrade && availableMargin < 5000 && !anyModalOpen() && !gameExited && (now - lastLowBalShown > 90000)) {
+            lastLowBalShown = now;
+            openLowBalModal();
+        }
+    }, 15000);
+
+    // ---------- ANDROID HARDWARE BACK BUTTON ----------
+    window.handleAndroidBack = function() {
+        const modals = ['orderModal', 'rulesModal', 'journalModal', 'privacyModal', 'lowBalModal', 'godPromoModal', 'godUnlockModal', 'resultModal', 'exitModal'];
+        for (const id of modals) {
+            const el = document.getElementById(id);
+            if (el && getComputedStyle(el).display !== 'none') {
+                el.style.display = 'none';
+                return true;
+            }
+        }
+        if (currentPage !== 1) { goPage(1); return true; }
+        openExit();
+        return true;
+    };
+
+    // ---------- MARKET ENGINE ----------
+    // Every 180s game follows one of 10 spike formulas (shapes), scaled to a move size drawn from AMP_POOL (in points),
+    // in a random direction. Shapes and sizes come from shuffled bags, so nothing repeats until all have been used.
+    const AMP_POOL = [100, 400, 500, 800, 1200, 1500, 1800, 2000, 2200, 2500, 3000];
+    const SPIKE_SHAPES = [   // [time fraction, value as fraction of the move size]; value > 0 = along the chosen direction
+        { n: 'Straight run',            p: [[0, 0], [.15, .15], [.35, .45], [.6, .7], [.85, .9], [1, 1]] },
+        { n: 'Spike and retrace',       p: [[0, 0], [.12, .9], [.2, 1], [.35, .55], [.6, .45], [1, .5]] },
+        { n: 'V reversal',              p: [[0, 0], [.25, -.5], [.4, -.6], [.7, .4], [1, 1]] },
+        { n: 'Inverted V',              p: [[0, 0], [.3, .9], [.45, 1], [.75, .2], [1, -.4]] },
+        { n: 'Staircase',               p: [[0, 0], [.1, .25], [.25, .25], [.35, .5], [.5, .5], [.6, .75], [.75, .75], [.85, 1], [1, 1]] },
+        { n: 'Whipsaw',                 p: [[0, 0], [.1, .5], [.2, -.3], [.35, .8], [.5, -.2], [.7, .9], [.85, .1], [1, .6]] },
+        { n: 'Late spike',              p: [[0, 0], [.3, .05], [.6, .1], [.75, .15], [.83, .95], [.9, 1], [1, .9]] },
+        { n: 'Early spike, then range', p: [[0, 0], [.08, .85], [.15, 1], [.3, .9], [.6, .95], [1, .85]] },
+        { n: 'Fakeout',                 p: [[0, 0], [.15, .6], [.3, .7], [.4, -.3], [.55, -.5], [.8, -.9], [1, -1]] },
+        { n: 'Double top',              p: [[0, 0], [.2, .9], [.35, .4], [.55, .95], [.75, .3], [1, -.2]] }
+    ];
+    const TICK_MS = 180, TICKS_PER_CANDLE = 3, MAX_CANDLES = 100;
+
+    let spot = indexConfigs[currentIndex].baseSpot;
+    let candles = [], regime = null, noise = 0, godBank = 0, shots = [];
+    let engineClock = 0, tickInCandle = 0, lastPerf = performance.now();
+    let patternBag = [], ampBag = [], shapeBag = [];
+    let livePnlValue = 0, lastWarnMark = -1;
+
+    function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    function bagPick(bag, len) {
+        if (!bag.length) { for (let i = 0; i < len; i++) bag.push(i); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = bag[i]; bag[i] = bag[j]; bag[j] = t; } }
+        return bag.pop();
+    }
+    function buildRegime(base) {
+        const cfg = indexConfigs[currentIndex];
+        const amp = AMP_POOL[bagPick(ampBag, AMP_POOL.length)] * (0.94 + Math.random() * 0.12);
+        const shape = SPIKE_SHAPES[bagPick(shapeBag, SPIKE_SHAPES.length)];
+        const bias = Math.max(-1, Math.min(1, (cfg.baseSpot - base) / (cfg.baseSpot * 0.15)));   // gently pulls price back toward its home level
+        const dir = Math.random() < 0.5 + 0.25 * bias ? 1 : -1;
+        const n = shape.p.length, w = []; let prevT = 0;
+        for (let i = 0; i < n; i++) {
+            let t = shape.p[i][0] * T_SECONDS, v = shape.p[i][1] * amp * dir;
+            if (i === 0) { t = 0; v = 0; }
+            else if (i === n - 1) { t = T_SECONDS; }
+            else { t += (Math.random() - 0.5) * 0.05 * T_SECONDS; v += (Math.random() - 0.5) * 0.16 * amp; t = Math.min(T_SECONDS - 1.5 * (n - 1 - i), Math.max(t, prevT + 1.5)); }
+            w.push([t, v]); prevT = t;
+        }
+        return { t: 0, dur: T_SECONDS, base, amp, net: w[n - 1][1], w, ease: 0.55 + Math.random() * 0.4, shape: shape.n, dir };
+    }
+    function regimePts(r, t) {
+        if (t <= 0) return 0;
+        if (t >= r.dur) return r.net;
+        const w = r.w;
+        for (let i = 1; i < w.length; i++) {
+            if (t <= w[i][0]) {
+                const t0 = w[i - 1][0], v0 = w[i - 1][1], t1 = w[i][0], v1 = w[i][1];
+                const u = (t - t0) / Math.max(1e-6, t1 - t0), s = (1 - Math.cos(Math.PI * u)) / 2;
+                return v0 + (v1 - v0) * (u * (1 - r.ease) + s * r.ease);
+            }
+        }
+        return r.net;
+    }
+    function startRegime() {
+        const pt = ptOf(indexConfigs[currentIndex]);
+        const base = regime ? regime.base + pt * regimePts(regime, Math.min(regime.t, regime.dur)) : spot - pt * (noise + godBank);
+        regime = buildRegime(base);
+    }
+
+    // ---------- GOD MODE SHOTS ----------
+    // Timeline: 0-3s nothing -> 3.0s sudden +100 pts -> 3.25-6s slower +100 pts (total 200) -> one of 10 follow-up patterns.
+    // Follow-ups are along the shot direction (positive = same way, negative = against). Each one jerks one way, jerks back and
+    // finally ends in the OPPOSITE direction. Deltas and durations are jittered every time; patterns come from a shuffled bag.
+    const SHOT_PATTERNS = [
+        { name: 'Classic fade',     seg: [[0.6, 0, 'hold'], [0.35, 30, 'jerk'], [1.0, 0, 'hold'], [0.4, -70, 'jerk'], [3.0, -45, 'ease']] },
+        { name: 'Double fake',      seg: [[0.4, 40, 'jerk'], [0.3, -30, 'jerk'], [0.4, 25, 'jerk'], [0.3, -60, 'jerk'], [3.0, -40, 'ease']] },
+        { name: 'Slow bleed',       seg: [[2.0, 0, 'hold'], [0.3, 15, 'jerk'], [2.0, -25, 'ease'], [0.35, -65, 'jerk'], [3.0, -30, 'ease']] },
+        { name: 'Spike and dump',   seg: [[0.25, 75, 'jerk'], [0.5, 0, 'hold'], [0.35, -130, 'jerk'], [2.5, -25, 'ease']] },
+        { name: 'Stair down',       seg: [[0.3, -25, 'jerk'], [0.8, 0, 'hold'], [0.3, -30, 'jerk'], [0.8, 0, 'hold'], [0.3, -35, 'jerk'], [2.5, -20, 'ease']] },
+        { name: 'Squeeze',          seg: [[0.35, -35, 'jerk'], [0.4, 65, 'jerk'], [0.8, 0, 'hold'], [0.35, -110, 'jerk'], [3.0, -25, 'ease']] },
+        { name: 'Grind then crash', seg: [[4.0, 15, 'ease'], [0.3, 25, 'jerk'], [0.6, 0, 'hold'], [0.4, -150, 'jerk'], [2.0, -20, 'ease']] },
+        { name: 'Whipsaw',          seg: [[0.3, 35, 'jerk'], [0.3, -35, 'jerk'], [0.3, 35, 'jerk'], [0.3, -35, 'jerk'], [0.4, -60, 'jerk'], [3.0, -30, 'ease']] },
+        { name: 'Delayed reversal', seg: [[3.0, 0, 'hold'], [1.0, -40, 'ease'], [0.35, -60, 'jerk'], [0.3, 15, 'jerk'], [2.5, -35, 'ease']] },
+        { name: 'Fakeout dip',      seg: [[0.35, -40, 'jerk'], [0.35, 85, 'jerk'], [1.0, 0, 'hold'], [0.4, -115, 'jerk'], [2.5, -30, 'ease']] }
+    ];
+    function nextShotPattern() {
+        const p = SHOT_PATTERNS[bagPick(patternBag, SHOT_PATTERNS.length)];
+        return { name: p.name, post: p.seg.map(sg => [sg[0] * (0.85 + Math.random() * 0.3), sg[1] * (0.75 + Math.random() * 0.5), sg[2]]) };
+    }
+    function shotEval(s, e) {
+        if (e < 3) return 0;
+        if (e < 3.25) { const u = (e - 3) / 0.25; return 100 * (1 - Math.pow(1 - u, 3)); }
+        if (e < 6) { const u = (e - 3.25) / 2.75; return 100 + 100 * (u * u * (3 - 2 * u)); }
+        let acc = GOD_SHOT_POINTS, t = e - 6;
+        for (const sg of s.post) {
+            const dur = sg[0], d = sg[1], kind = sg[2];
+            if (t >= dur) { acc += d; t -= dur; continue; }
+            const u = t / dur;
+            return acc + d * (kind === 'jerk' ? 1 - Math.pow(1 - u, 3) : kind === 'ease' ? u * u * (3 - 2 * u) : 0);
+        }
+        return acc;
+    }
+    function godPoints() {
+        let sum = 0, banked = 0; const keep = [];
+        for (const s of shots) {
+            const e = (engineClock - s.t0) / 1000;
+            if (!s.jumped && e >= 3) { s.jumped = true; soundFx.playShockBoom(s.dir > 0); fxShock(s.dir > 0); }
+            if (e >= s.total) banked += s.dir * shotEval(s, s.total + 1);
+            else { sum += s.dir * shotEval(s, e); keep.push(s); }
+        }
+        shots = keep; godBank += banked;
+        return godBank + sum;
+    }
+    function triggerOperatorShock(type) {
+        if (!isOperatorUnlocked) {
+            soundFx.playLossBuzzer();
+            showToast(`🔒 God Mode unlocks at ${fm(GOD_UNLOCK_EQUITY)}. Get chips in the Store!`);
+            goPage(3);
+            return;
+        }
+        if (availableMargin < GOD_SHOT_COST) { soundFx.playLossBuzzer(); showToast(`Need ${fm(GOD_SHOT_COST)} per shot. Available: ${fm(availableMargin)}`); return; }
+        const isPump = type === 'PUMP', pat = nextShotPattern();
+        availableMargin -= GOD_SHOT_COST; godSpent += GOD_SHOT_COST;
+        shots.push({ t0: engineClock, dir: isPump ? 1 : -1, post: pat.post, total: 6 + pat.post.reduce((a, s) => a + s[0], 0), name: pat.name, jumped: false });
+        saveState(); updateUI();
+        soundFx.playOrderBeep();
+        showToast(`${isPump ? '🟢 PUMP' : '🔴 DUMP'} armed for ${fm(GOD_SHOT_COST)}. Impact in 3 seconds...`);
+    }
+    function updateGodBar() {
+        const bp = document.getElementById('btnPump'), bd = document.getElementById('btnDump');
+        const aff = Math.floor(availableMargin / GOD_SHOT_COST);
+        if (!isOperatorUnlocked) {
+            document.getElementById('godTitle').innerText = '🔒 GOD MODE:';
+            bp.innerText = '🔒 PUMP'; bd.innerText = '🔒 DUMP';
+            bp.style.opacity = bd.style.opacity = '0.6';
+            document.getElementById('godHint').innerText = `Unlocks at ${fm(GOD_UNLOCK_EQUITY)} · you: ${fm(equity())} · tap to open the Store`;
+        } else {
+            document.getElementById('godTitle').innerText = '👑 GOD MODE:';
+            bp.innerText = `🟢 PUMP · ${fm(GOD_SHOT_COST)}`; bd.innerText = `🔴 DUMP · ${fm(GOD_SHOT_COST)}`;
+            bp.style.opacity = bd.style.opacity = aff >= 1 ? '1' : '0.55';
+            document.getElementById('godHint').innerText = `Shots available: ${aff} · ${GOD_SHOT_POINTS} pts each · ${shots.length} active`;
+        }
+    }
+
+    // ---------- ENGINE STEP ----------
+    function stepEngine(dtMs) {
+        const cfg = indexConfigs[currentIndex], pt = ptOf(cfg);
+        engineClock += dtMs;
+        if (!regime || regime.t >= regime.dur) startRegime();
+        regime.t += dtMs / 1000;
+        const tgt = regimePts(regime, regime.t);
+        const sd = 1.5 + 0.005 * regime.amp;
+        noise = noise * 0.78 + gauss() * sd;
+        const gp = godPoints();
+        const prev = spot;
+        spot = Math.max(cfg.step * 2, regime.base + pt * (tgt + noise + gp));
+        if (activeTrade) activeTrade.ageMs += dtMs;
+
+        let cur = candles[candles.length - 1];
+        if (!cur) { cur = { open: prev, high: prev, low: prev, close: prev, volume: 1500 }; candles.push(cur); }
+        const wick = Math.random() * 0.6 * sd * pt;
+        cur.close = spot; cur.high = Math.max(cur.high, spot + wick); cur.low = Math.min(cur.low, spot - wick);
+        cur.volume += Math.floor(250 + Math.abs(spot - prev) / pt * 40 + Math.random() * 350);
+        tickInCandle++;
+        if (tickInCandle >= TICKS_PER_CANDLE) {
+            tickInCandle = 0;
+            candles.push({ open: spot, high: spot, low: spot, close: spot, volume: 1500 + Math.floor(Math.random() * 600) });
+            if (candles.length > MAX_CANDLES) candles.shift();
+            return true;
+        }
+        return false;
+    }
+    function initCandles() {
+        const keep = activeTrade; activeTrade = null;
+        candles = []; regime = null; noise = 0; shots = []; godBank = 0; tickInCandle = 0; engineClock = 0;
+        spot = indexConfigs[currentIndex].baseSpot;
+        for (let i = 0; i < TICKS_PER_CANDLE * 60; i++) stepEngine(TICK_MS);
+        activeTrade = keep;
+        saveMarket();
+    }
+    function saveMarket() {
+        safeSet('vTradeMarket3', JSON.stringify({ idx: currentIndex, spot, noise, godBank, tickInCandle, regime, candles: candles.map(c => [c.open, c.high, c.low, c.close, c.volume]) }));
+    }
+    function loadMarket() {
+        try {
+            const m = JSON.parse(safeGet('vTradeMarket3', 'null'));
+            const base = indexConfigs[currentIndex].baseSpot;
+            if (m && m.idx === currentIndex && Array.isArray(m.candles) && m.candles.length >= 20 && isFinite(m.spot) && m.spot > base * 0.3 && m.spot < base * 3 && m.regime && Array.isArray(m.regime.w)) {
+                candles = m.candles.map(a => ({ open: a[0], high: a[1], low: a[2], close: a[3], volume: a[4] }));
+                spot = m.spot; noise = m.noise || 0; godBank = m.godBank || 0; tickInCandle = m.tickInCandle || 0; regime = m.regime;
+                return true;
+            }
+        } catch(e) {}
+        return false;
+    }
+
+    // ---------- OPTION CHAIN ----------
+    let renderedStrikesKey = "", chainStrikes = [];
+    function renderOptionChain() {
+        const cfg = indexConfigs[currentIndex], step = cfg.step, qpl = lotQty(cfg);
+        const atm = parseFloat((Math.round(spot / step) * step).toFixed(4));
+        const strikes = [-2, -1, 0, 1, 2].map(k => parseFloat((atm + k * step).toFixed(4)));
+        const key = currentIndex + "_" + strikes.join("_");
+        const tbody = document.getElementById('chainBody');
+        if (renderedStrikesKey !== key) {
+            renderedStrikesKey = key; chainStrikes = strikes; tbody.innerHTML = "";
+            strikes.forEach((str, i) => {
+                const row = document.createElement('tr'); row.id = `row_${i}`;
+                row.innerHTML = `
+                    <td class="td-ce col-coi">-</td><td class="td-ce col-cchg">-</td>
+                    <td class="td-ce"><button class="ltp-btn ltp-call" id="btn_ce_${i}">⚡ CE <b id="lbl_ce_${i}">0</b></button></td>
+                    <td class="col-str" style="background:#1a1e29; font-weight:bold;"></td>
+                    <td class="td-pe"><button class="ltp-btn ltp-put" id="btn_pe_${i}">⚡ PE <b id="lbl_pe_${i}">0</b></button></td>
+                    <td class="td-pe col-pchg">-</td><td class="td-pe col-poi">-</td>`;
+                tbody.appendChild(row);
+                row.querySelector(`#btn_ce_${i}`).onclick = () => openOrderModal('CE', chainStrikes[i]);
+                row.querySelector(`#btn_pe_${i}`).onclick = () => openOrderModal('PE', chainStrikes[i]);
+            });
+        }
+        const slot = Math.floor(Date.now() / 4000);
+        let callOi = 0, putOi = 0;
+        chainStrikes.forEach((str, i) => {
+            const prem = getPremiums(str, currentIndex, spot, 0);
+            const row = document.getElementById(`row_${i}`); if (!row) return;
+            const isAtm = (i === 2);
+            row.className = isAtm ? "atm-row" : "";
+            row.querySelector('.col-str').innerHTML = `$${str} ${isAtm ? '<span style="color:#facc15;">(ATM)</span>' : ''}`;
+            document.getElementById(`lbl_ce_${i}`).innerText = fm2(prem.callLTP * qpl);
+            document.getElementById(`lbl_pe_${i}`).innerText = fm2(prem.putLTP * qpl);
+            row.querySelectorAll('.td-ce').forEach(td => td.classList.toggle('itm-ce', str < spot));
+            row.querySelectorAll('.td-pe').forEach(td => td.classList.toggle('itm-pe', str > spot));
+            const off = i - 2;
+            const coi = 48 + off * 11 + Math.round(Math.sin(slot * 0.7 + i) * 3), poi = 48 - off * 11 + Math.round(Math.cos(slot * 0.6 + i) * 3);
+            const cch = (Math.sin(slot * 0.5 + i * 1.3) * 3).toFixed(1), pch = (Math.cos(slot * 0.4 + i * 0.9) * 3).toFixed(1);
+            callOi += coi; putOi += poi;
+            row.querySelector('.col-coi').innerText = coi.toFixed(1) + 'K'; row.querySelector('.col-poi').innerText = poi.toFixed(1) + 'K';
+            const cc = row.querySelector('.col-cchg'); cc.innerText = (cch >= 0 ? '+' : '') + cch + 'K'; cc.style.color = cch >= 0 ? '#089981' : '#f23645';
+            const pc = row.querySelector('.col-pchg'); pc.innerText = (pch >= 0 ? '+' : '') + pch + 'K'; pc.style.color = pch >= 0 ? '#089981' : '#f23645';
+        });
+        document.getElementById('pcrLabel').innerText = (putOi / callOi).toFixed(2);
+    }
+
+    // ---------- ORDERS ----------
+    function equity() { return availableMargin + usedMargin + livePnlValue; }
+    function quoteUnits(type, strike) { const p = getPremiums(strike, currentIndex, spot, 0); return type === 'CE' ? p.callLTP : p.putLTP; }
+    function maxLotsFor(perLot) { return isOperatorUnlocked ? 10000000 : Math.max(1, Math.floor(RETAIL_MAX_ORDER / Math.max(perLot, 1e-9))); }
+
+    function openOrderModal(type, strike) {
+        if (activeTrade) { showToast("Game in progress! Close the position first."); return; }
+        soundFx.playOrderBeep();
+        pendingOrder = { type, strike, price: quoteUnits(type, strike) * lotQty(indexConfigs[currentIndex]), lots: 1 };
+        document.getElementById('omLotInput').value = 1;
+        document.getElementById('omContractLabel').innerText = `${indexConfigs[currentIndex].name} $${strike} ${type}`;
+        const btnSell = document.getElementById('btnSideSell'), sub = document.getElementById('lblSellSub');
+        if (isOperatorUnlocked) { btnSell.classList.remove('locked'); sub.innerText = `👑 God Mode · margin ${SHORT_MARGIN_MULT}x`; }
+        else { btnSell.classList.add('locked'); sub.innerText = `🔒 God Mode only`; }
+        updateOrderModalCalculations();
+        document.getElementById('orderModal').style.display = 'flex';
+    }
+    function closeOrderModal() { document.getElementById('orderModal').style.display = 'none'; }
+    function adjustOrderLot(d) { setOrderLots((parseInt(document.getElementById('omLotInput').value) || 1) + d); }
+    function onLotInputChange() { setOrderLots(parseInt(document.getElementById('omLotInput').value) || 1); }
+    function setOrderLots(v) {
+        const mx = maxLotsFor(pendingOrder.price);
+        if (v < 1) v = 1;
+        if (v > mx) { v = mx; showToast(`Limit: ${fm(RETAIL_MAX_ORDER)} per order (max ${mx.toLocaleString('en-US')} lots). God Mode has no limit.`); }
+        document.getElementById('omLotInput').value = v; pendingOrder.lots = v;
+        updateOrderModalCalculations();
+    }
+    function updateOrderModalCalculations() {
+        const cfg = indexConfigs[currentIndex], cost = pendingOrder.price * pendingOrder.lots;
+        document.getElementById('omLtpLabel').innerText = fm2(pendingOrder.price);
+        document.getElementById('omPointVal').innerText = fm2(pointValue(cfg));
+        let txt = fm2(cost); if (isOperatorUnlocked) txt += `  |  Short: ${fm2(cost * SHORT_MARGIN_MULT)}`;
+        document.getElementById('omReqMarginLabel').innerText = txt;
+        document.getElementById('omLotLimit').innerText = isOperatorUnlocked ? 'No limit (God Mode)' : `Max order: ${fm(RETAIL_MAX_ORDER)} (about ${maxLotsFor(pendingOrder.price).toLocaleString('en-US')} lots)`;
+        document.getElementById('omFeeNote').innerText = `Brokerage: V$${FEE_PER_LOT} per lot (${fm(pendingOrder.lots * FEE_PER_LOT)} total), charged at close. Executes at the live price.`;
+    }
+    function refreshOrderModalQuote() {
+        if (document.getElementById('orderModal').style.display !== 'flex') return;
+        pendingOrder.price = quoteUnits(pendingOrder.type, pendingOrder.strike) * lotQty(indexConfigs[currentIndex]);
+        updateOrderModalCalculations();
+    }
+    function confirmOrderExecution(action) {
+        if (activeTrade) { showToast("Game in progress!"); return; }
+        if (action === 'SELL' && !isOperatorUnlocked) { soundFx.playLossBuzzer(); showToast("🔒 SELL is only open in God Mode!"); return; }
+        const cfg = indexConfigs[currentIndex], qpl = lotQty(cfg);
+        const units = quoteUnits(pendingOrder.type, pendingOrder.strike);
+        const lots = pendingOrder.lots, qty = lots * qpl, premium = units * qty;
+        if (!isOperatorUnlocked && premium > RETAIL_MAX_ORDER + 1e-6) { showToast(`Limit: ${fm(RETAIL_MAX_ORDER)} per order. Reduce the lots.`); return; }
+        const cost = premium * (action === 'SELL' ? SHORT_MARGIN_MULT : 1);
+        if (availableMargin < cost) { soundFx.playLossBuzzer(); showToast("Insufficient chips for this order!"); closeOrderModal(); openLowBalModal(); return; }
+        availableMargin -= cost; usedMargin += cost;
+        activeTrade = {
+            v: 4, index: currentIndex, type: pendingOrder.type, action, strike: pendingOrder.strike,
+            entryPrice: units, entrySpot: spot, lots, qty, totalCost: cost, ageMs: 0,
+            sl: parseInt(document.getElementById('selSL').value) || 0, tp: parseInt(document.getElementById('selTP').value) || 0,
+            lastAlertStep: 0, nextAlertAt: 45
+        };
+        lastWarnMark = -1;
+        startRegime();                         // a fresh 180s market regime starts with the game
+        soundFx.playOrderBeep();
+        saveState(); saveMarket(); closeOrderModal(); goPage(2); updateUI();
+        showToast(`⚡ ${action} placed: ${lots.toLocaleString('en-US')} lot · 180s game started`);
+    }
+    function quickAverageTrade(addLots) {
+        if (!activeTrade) { showToast("No open position to scale!"); return; }
+        const cfg = indexConfigs[activeTrade.index], mm = activeTrade.action === 'SELL' ? SHORT_MARGIN_MULT : 1;
+        const q = currentTradeQuote(), addQty = addLots * lotQty(cfg), addPrem = q.price * addQty, addCost = addPrem * mm;
+        if (!isOperatorUnlocked && (activeTrade.totalCost / mm) + addPrem > RETAIL_MAX_ORDER + 1e-6) { showToast(`Limit: ${fm(RETAIL_MAX_ORDER)} per position.`); return; }
+        if (availableMargin < addCost) { showToast("Insufficient chips to scale!"); return; }
+        availableMargin -= addCost; usedMargin += addCost;
+        const newQty = activeTrade.qty + addQty;
+        activeTrade.entryPrice = ((activeTrade.entryPrice * activeTrade.qty) + addPrem) / newQty;
+        activeTrade.entrySpot = ((activeTrade.entrySpot * activeTrade.qty) + (spot * addQty)) / newQty;
+        activeTrade.qty = newQty; activeTrade.lots += addLots; activeTrade.totalCost += addCost;
+        soundFx.playOrderBeep(); saveState(); updateActiveTradeUI(); updateUI();
+        showToast(`Scaled +${addLots} lot @ ${fm2(q.price * lotQty(cfg))} per lot`);
+    }
+    function onRiskChange() {
+        const sl = parseInt(document.getElementById('selSL').value) || 0, tp = parseInt(document.getElementById('selTP').value) || 0;
+        safeSet('vTradeSL', sl); safeSet('vTradeTP', tp);
+        if (activeTrade) { activeTrade.sl = sl; activeTrade.tp = tp; saveState(); }
+        soundFx.playClick();
+    }
+
+    // ---------- POSITION MATH ----------
+    function currentTradeQuote() {
+        const ageSec = Math.min(T_SECONDS, activeTrade.ageMs / 1000);
+        const prems = getPremiums(activeTrade.strike, activeTrade.index, spot, ageSec);
+        return { ageSec, prems, price: activeTrade.type === 'CE' ? prems.callLTP : prems.putLTP };
+    }
+    function calcTradePnl(price) {
+        const gross = activeTrade.action === 'BUY' ? (price - activeTrade.entryPrice) * activeTrade.qty : (activeTrade.entryPrice - price) * activeTrade.qty;
+        return gross - activeTrade.lots * FEE_PER_LOT;
+    }
+    function thetaEffect(ageSec) {
+        const t = activeTrade, p0 = getPremiums(t.strike, t.index, t.entrySpot, 0), p1 = getPremiums(t.strike, t.index, t.entrySpot, ageSec);
+        const v0 = t.type === 'CE' ? p0.callLTP : p0.putLTP, v1 = t.type === 'CE' ? p1.callLTP : p1.putLTP;
+        const eff = (v1 - v0) * t.qty;
+        return t.action === 'BUY' ? eff : -eff;
+    }
+    function manualSquareOff(reason) {
+        if (!activeTrade) return;
+        reason = (typeof reason === 'string') ? reason : 'Manual close';
+        const q = currentTradeQuote(), trade = activeTrade, cfg = indexConfigs[trade.index];
+        const tradePnl = Math.max(calcTradePnl(q.price), -trade.totalCost), shotCost = godSpent, pnl = tradePnl - shotCost;   // pnl = NET (God shot cost already left the balance when fired)
+        availableMargin = Math.max(0, availableMargin + trade.totalCost + tradePnl); godSpent = 0;
+        usedMargin = 0; livePnlValue = 0;
+        journal.push({ t: Date.now(), label: `${trade.action} ${cfg.name} ${trade.strike} ${trade.type} x${trade.lots.toLocaleString('en-US')}`, pnl, reason });
+        saveJournal();
+        gamesTowardAd++;
+        if (pnl >= 0) { soundFx.playProfitCash(); if (pnl > trade.totalCost * 0.25) fxConfetti(90); } else { soundFx.playLossBuzzer(); fxLossFlash(); }
+        document.getElementById('resIcon').innerText = pnl >= 0 ? "🎯" : "🛑";
+        document.getElementById('resHeading').innerText = pnl >= 0 ? "PROFIT CREDITED" : "LOSS RECORDED";
+        document.getElementById('resPnl').innerText = `${pnl >= 0 ? '+' : ''}${fm2(pnl)}`;
+        document.getElementById('resPnl').style.color = pnl >= 0 ? "#089981" : "#f23645";
+        document.getElementById('resMeta').innerText = `${reason} | Fees ${fm(trade.lots * FEE_PER_LOT)}${shotCost > 0 ? ` | God shots -${fm(shotCost)} (trade ${tradePnl >= 0 ? '+' : ''}${fm2(tradePnl)})` : ''} | Balance: ${fm(availableMargin)}${gamesTowardAd >= GAMES_PER_AD ? ' | 📺 Ad reward ready!' : ''}`;
+        document.getElementById('resultModal').style.display = 'flex';
+        activeTrade = null; hideBookPopup();
+        saveState(); saveMarket(); updateRewardLabels(); renderRecent(); goPage(1); updateUI();
+    }
+
+    // ---------- CANDLE PATTERNS ----------
+    function detectJapanesePatterns(c1, c2, c3, trend) {
+        if (!c2) return null;
+        if (c1) {
+            const prevGreen = c1.close >= c1.open, isGreen2 = c2.close >= c2.open, b1 = Math.abs(c1.close - c1.open), b2 = Math.abs(c2.close - c2.open);
+            if (c3) {
+                if (!prevGreen && b2 < b1 * 0.4 && c3.close > c3.open && c3.close > (c1.open + c1.close) / 2) return "MORNING STAR (BULLISH)";
+                if (prevGreen && b2 < b1 * 0.4 && c3.close < c3.open && c3.close < (c1.open + c1.close) / 2) return "EVENING STAR (BEARISH)";
+            }
+            if (!prevGreen && isGreen2 && c2.open <= c1.close && c2.close >= c1.open) return "BULLISH ENGULFING";
+            if (prevGreen && !isGreen2 && c2.open >= c1.close && c2.close <= c1.open) return "BEARISH ENGULFING";
+            if (!prevGreen && isGreen2 && c2.open < c1.low && c2.close > (c1.open + c1.close) / 2) return "PIERCING LINE";
+            if (prevGreen && !isGreen2 && c2.open > c1.high && c2.close < (c1.open + c1.close) / 2) return "DARK CLOUD COVER";
+        }
+        const body = Math.abs(c2.close - c2.open), range = (c2.high - c2.low) || 0.001;
+        const up = c2.high - Math.max(c2.close, c2.open), lo = Math.min(c2.close, c2.open) - c2.low, isGreen = c2.close >= c2.open;
+        if (body <= range * 0.08) return "DOJI (INDECISION)";
+        if (body <= range * 0.12 && lo >= range * 0.60) return "DRAGONFLY DOJI (BULLISH)";
+        if (body <= range * 0.12 && up >= range * 0.60) return "GRAVESTONE DOJI (BEARISH)";
+        const longLower = lo >= 1.6 * body && up <= body * 0.4, longUpper = up >= 1.6 * body && lo <= body * 0.4;
+        if (longLower && trend === 'down') return "HAMMER (BULLISH)";
+        if (longLower && trend === 'up') return "HANGING MAN (BEARISH)";
+        if (longUpper && trend === 'down') return "INVERTED HAMMER (BULLISH)";
+        if (longUpper && trend === 'up') return "SHOOTING STAR (BEARISH)";
+        if (isGreen && body >= range * 0.85) return "BULLISH MARUBOZU";
+        if (!isGreen && body >= range * 0.85) return "BEARISH MARUBOZU";
+        return null;
+    }
+
+    // ---------- CHART ----------
+    const canvas = document.getElementById('candleChart'), ctx = canvas.getContext('2d');
+    let chartW = 360, chartH = 440, hoverIdx = null, hoverX = null, hoverY = null;
+    const TOP = 20, BOTTOM_RESERVE = 54, AXIS_W = 75, VISIBLE = 52;
+    function resizeCanvases() {
+        const dpr = window.devicePixelRatio || 1;
+        chartW = canvas.parentElement.clientWidth || 360;
+        // the chart takes ALL the vertical space left below the controls (page 2 never needs scrolling)
+        const topEdge = canvas.parentElement.getBoundingClientRect().top + (window.scrollY || 0);
+        chartH = Math.round(Math.min(780, Math.max(230, window.innerHeight - topEdge - 10)));
+        canvas.width = chartW * dpr; canvas.height = chartH * dpr;
+        canvas.style.width = chartW + 'px'; canvas.style.height = chartH + 'px';
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(dpr, dpr);
+    }
+    resizeCanvases();
+    window.addEventListener('resize', () => { resizeCanvases(); if (currentPage === 2) drawInteractiveChart(); });
+    canvas.addEventListener('pointermove', e => {
+        const r = canvas.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top;
+        const vc = Math.min(VISIBLE, candles.length), st = (chartW - AXIS_W) / vc, i = Math.floor(hoverX / st);
+        hoverIdx = (i >= 0 && i < vc && hoverX < chartW - AXIS_W) ? i : null;
+    });
+    canvas.addEventListener('pointerleave', () => { hoverIdx = hoverX = hoverY = null; });
+    canvas.addEventListener('pointerup', e => { if (e.pointerType === 'touch') hoverIdx = hoverX = hoverY = null; });
+
+    function computeEMA(data, period) {
+        const k = 2 / (period + 1), out = []; let prev = data[0].close;
+        for (let i = 0; i < data.length; i++) { if (i === 0) out.push(prev); else { prev = data[i].close * k + prev * (1 - k); out.push(prev); } }
+        return out;
+    }
+    function computeVWAP(data) {
+        const out = []; let tpv = 0, vv = 0;
+        for (const c of data) { const tp = (c.high + c.low + c.close) / 3, v = c.volume || 1000; tpv += tp * v; vv += v; out.push(tpv / (vv || 1)); }
+        return out;
+    }
+    function drawInteractiveChart() {
+        if (!candles || !candles.length) return;
+        const cfg = indexConfigs[currentIndex], pt = ptOf(cfg), axd = Math.max(1, cfg.dec - 1);
+        const w = chartW, h = chartH;
+        ctx.clearRect(0, 0, w, h);
+        const visibleCount = Math.min(VISIBLE, candles.length), data = candles.slice(-visibleCount);
+        let minP = Math.min(...data.map(c => c.low)), maxP = Math.max(...data.map(c => c.high));
+        const minRange = 300 * pt;
+        if (maxP - minP < minRange) { const mid = (maxP + minP) / 2; minP = mid - minRange / 2; maxP = mid + minRange / 2; }
+        const pad = (maxP - minP) * 0.1; minP -= pad; maxP += pad;
+        const mainBottom = h - BOTTOM_RESERVE;
+        const getY = v => mainBottom - ((v - minP) / (maxP - minP)) * (mainBottom - TOP);
+        const step = (w - AXIS_W) / visibleCount, candleW = Math.max(3.0, step * 0.5);
+
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 6; i++) {
+            const y = Math.floor(TOP + (mainBottom - TOP) * i / 6);
+            const pv = maxP - ((y - TOP) / (mainBottom - TOP)) * (maxP - minP);
+            ctx.strokeStyle = '#181d29'; ctx.setLineDash([2, 3]);
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - AXIS_W, y); ctx.stroke();
+            ctx.fillStyle = '#64748b'; ctx.font = '9px monospace'; ctx.fillText('$' + pv.toFixed(axd), w - AXIS_W + 5, y + 3);
+        }
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(0, mainBottom + 5); ctx.lineTo(w - AXIS_W, mainBottom + 5); ctx.stroke();
+
+        const maxVol = Math.max(...data.map(c => c.volume || 1000)) || 10000;
+        data.forEach((c, i) => {
+            const x = Math.floor(i * step + step / 2), green = c.close >= c.open, col = green ? '#089981' : '#f23645';
+            const vH = Math.min(40, Math.floor(((c.volume || 1000) / maxVol) * 36)), vY = h - vH - 4;
+            ctx.fillStyle = green ? 'rgba(8,153,129,0.35)' : 'rgba(242,54,69,0.35)';
+            ctx.fillRect(Math.floor(x - candleW / 2), vY, Math.floor(candleW), vH);
+            ctx.strokeStyle = col; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x + 0.5, Math.floor(getY(c.high))); ctx.lineTo(x + 0.5, Math.floor(getY(c.low))); ctx.stroke();
+            const topY = Math.floor(getY(Math.max(c.open, c.close))), botY = Math.floor(getY(Math.min(c.open, c.close)));
+            ctx.fillStyle = col; ctx.fillRect(Math.floor(x - candleW / 2), topY, Math.floor(candleW), Math.max(botY - topY, 2.5));
+        });
+
+        const ema9All = computeEMA(candles, 9), ema21All = computeEMA(candles, 21), vwapAll = computeVWAP(candles);
+        const drawLine = (arr, color, width) => {
+            ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+            arr.forEach((val, i) => { const x = Math.floor(i * step + step / 2), y = Math.floor(getY(val)); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+            ctx.stroke();
+        };
+        drawLine(ema9All.slice(-visibleCount), '#00e5ff', 1.5); drawLine(ema21All.slice(-visibleCount), '#fb923c', 1.5); drawLine(vwapAll.slice(-visibleCount), '#facc15', 1.8);
+
+        const hLine = (price, color, label, dash) => {
+            if (price < minP || price > maxP) return;
+            const y = Math.floor(getY(price));
+            ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.setLineDash(dash);
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - AXIS_W, y); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = color; ctx.font = 'bold 9px monospace'; ctx.fillText(label, 6, y - 3);
+        };
+        if (activeTrade && activeTrade.index === currentIndex) {
+            hLine(activeTrade.entrySpot, '#22d3ee', 'ENTRY', [6, 4]);
+            hLine(activeTrade.strike, '#e879f9', `STRIKE $${activeTrade.strike}`, [2, 4]);
+            if (activeTrade.action === 'BUY') hLine(activeTrade.type === 'CE' ? activeTrade.strike + activeTrade.entryPrice : activeTrade.strike - activeTrade.entryPrice, '#a3e635', 'BREAK-EVEN (at close)', [1, 5]);
+        }
+
+        const last = data[data.length - 1], trackCol = last.close >= last.open ? '#089981' : '#f23645', lastY = Math.floor(getY(spot));
+        ctx.strokeStyle = trackCol; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, lastY); ctx.lineTo(w - AXIS_W, lastY); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = trackCol; ctx.fillRect(w - AXIS_W, lastY - 9, AXIS_W, 18);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace'; ctx.fillText('$' + fp(spot), w - AXIS_W + 4, lastY + 4);
+
+        let shown = last;
+        if (hoverY !== null && hoverX !== null && hoverX < w - AXIS_W) {
+            ctx.strokeStyle = 'rgba(148,163,184,0.55)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(0, hoverY); ctx.lineTo(w - AXIS_W, hoverY); ctx.stroke();
+            if (hoverIdx !== null) { const hx = Math.floor(hoverIdx * step + step / 2) + 0.5; ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx, h); ctx.stroke(); shown = data[hoverIdx]; }
+            ctx.setLineDash([]);
+            const hp = minP + ((mainBottom - hoverY) / (mainBottom - TOP)) * (maxP - minP);
+            ctx.fillStyle = '#334155'; ctx.fillRect(w - AXIS_W, hoverY - 9, AXIS_W, 18);
+            ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px monospace'; ctx.fillText('$' + hp.toFixed(cfg.dec), w - AXIS_W + 4, hoverY + 4);
+        }
+        document.getElementById('ohlcDisplay').innerHTML = `<span>O: $${fp(shown.open)}</span><span>H: $${fp(shown.high)}</span><span>L: $${fp(shown.low)}</span><span style="color:${shown.close >= shown.open ? '#34d399' : '#f87171'};">C: $${fp(shown.close)}</span>`;
+
+        let trend = 'flat'; const n = candles.length;
+        if (n >= 9) { const dT = candles[n - 3].close - candles[n - 9].close, thr = 60 * pt; trend = dT > thr ? 'up' : (dT < -thr ? 'down' : 'flat'); }
+        let pat = null;
+        if (data.length >= 3) pat = detectJapanesePatterns(data[data.length - 3], data[data.length - 2], last, trend);
+        const b = document.getElementById('patternBadge');
+        if (pat) {
+            b.style.display = 'block'; b.innerText = pat;
+            const pc = (pat.includes('BULLISH') || pat.includes('PIERCING')) ? '#34d399' : ((pat.includes('BEARISH') || pat.includes('DARK')) ? '#f87171' : '#38bdf8');
+            b.style.color = pc; b.style.borderColor = pc;
+        } else b.style.display = 'none';
+
+        let score = 0;
+        score += ema9All[n - 1] > ema21All[n - 1] ? 1 : -1;
+        score += spot > vwapAll[n - 1] ? 1 : -1;
+        score += n >= 4 ? (spot > candles[n - 4].open ? 1 : -1) : 0;
+        const chip = document.getElementById('biasChip');
+        if (score >= 2) { chip.innerText = `BIAS: BULLISH ▲ (+${score})`; chip.style.color = '#34d399'; chip.style.borderColor = '#059669'; }
+        else if (score <= -2) { chip.innerText = `BIAS: BEARISH ▼ (${score})`; chip.style.color = '#f87171'; chip.style.borderColor = '#dc2626'; }
+        else { chip.innerText = `BIAS: NEUTRAL ◆ (${score > 0 ? '+' : ''}${score})`; chip.style.color = '#94a3b8'; chip.style.borderColor = '#334155'; }
+    }
+
+    // ---------- ROUND TIMER RING (above the chart) ----------
+    const RING_C = 2 * Math.PI * 25;
+    const ringEls = {};
+    ['arcGreen', 'arcYellow', 'arcRed', 'arcGreenDim', 'arcYellowDim', 'arcRedDim', 'ringHand', 'roundTimerText', 'roundZoneLabel', 'roundTimer'].forEach(id => ringEls[id] = document.getElementById(id));
+    const RING_ARCS = [['arcGreen', 'arcGreenDim', 0, ZONE_GREEN_S], ['arcYellow', 'arcYellowDim', ZONE_GREEN_S, ZONE_RED_START], ['arcRed', 'arcRedDim', ZONE_RED_START, T_SECONDS]];
+    function setArc(el, a, b) { const len = Math.max(0, b - a) * RING_C; el.style.strokeDasharray = `${len} ${RING_C - len + 0.01}`; el.style.strokeDashoffset = String(-a * RING_C); }
+    const ZONE_INFO = { green: { c: '#34d399', t: 'HOLD' }, yellow: { c: '#facc15', t: 'WATCH' }, red: { c: '#f43f5e', t: 'DECAY' } };
+    function zoneAt(age) { return age < ZONE_GREEN_S ? 'green' : (age < ZONE_RED_START ? 'yellow' : 'red'); }
+    function updateRing(age, active) {
+        const p = active ? Math.min(age, T_SECONDS) : 0;
+        RING_ARCS.forEach(a => {
+            const s = a[2], e = a[3], cp = Math.max(s, Math.min(e, p));
+            setArc(ringEls[a[1]], s / T_SECONDS, cp / T_SECONDS);
+            setArc(ringEls[a[0]], cp / T_SECONDS, e / T_SECONDS);
+        });
+        const th = -Math.PI / 2 + 2 * Math.PI * (p / T_SECONDS);
+        ringEls.ringHand.setAttribute('cx', (32 + 25 * Math.cos(th)).toFixed(2));
+        ringEls.ringHand.setAttribute('cy', (32 + 25 * Math.sin(th)).toFixed(2));
+        const rem = Math.max(0, Math.ceil(T_SECONDS - p)), z = active ? zoneAt(age) : null;
+        ringEls.roundTimerText.innerText = `${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, '0')}`;
+        ringEls.roundTimerText.style.color = z ? ZONE_INFO[z].c : '#f8fafc';
+        ringEls.roundZoneLabel.innerText = z ? ZONE_INFO[z].t : 'READY';
+        ringEls.roundZoneLabel.style.color = z ? ZONE_INFO[z].c : '#94a3b8';
+        ringEls.roundZoneLabel.style.borderColor = z ? ZONE_INFO[z].c : '#334155';
+        ringEls.roundTimer.classList.toggle('urgent', z === 'red');
+    }
+
+    // ---------- 2-SECOND POPUPS (every 10 seconds) ----------
+    let bpTimer = null;
+    function showBookPopup(kind, title, body, btnText) {
+        const el = document.getElementById('bookPopup');
+        el.className = 'book-popup ' + kind; el.style.display = 'block';
+        document.getElementById('bpTitle').innerText = title;
+        document.getElementById('bpBody').innerHTML = body;
+        document.getElementById('bpBtn').innerText = btnText;
+        clearTimeout(bpTimer); bpTimer = setTimeout(hideBookPopup, 2000);
+    }
+    function hideBookPopup() { document.getElementById('bookPopup').style.display = 'none'; clearTimeout(bpTimer); }
+    function pnlHtml(pnl, pct, id) { const c = pnl >= 0 ? '#34d399' : '#f87171'; return `<b${id ? ` id="${id}"` : ''} style="color:${c};">${pnl >= 0 ? '+' : ''}${fm2(pnl)} (${pnl >= 0 ? '+' : ''}${pct.toFixed(0)}%)</b>`; }
+    function fireTenSecondAlert(pnl, pct, rem, zone, age) {
+        if (zone === 'red') {
+            soundFx.playRedAlarm();
+            showBookPopup('red', `🔴 TIME DECAY · ${rem}s LEFT`, `P&L ${pnlHtml(pnl, pct, 'bpPnl')}<br>Decay is running now. <b>Book ${pnl >= 0 ? 'profit' : 'your loss'} early.</b>`, pnl >= 0 ? 'BOOK PROFIT NOW' : 'CLOSE POSITION');
+        } else {
+            soundFx.playAlert();
+            if (pnl > 0) showBookPopup('profit', '💰 PROFIT BOOKING', `Unrealized ${pnlHtml(pnl, pct, 'bpPnl')} · ${rem}s left.<br>Consider booking profit.`, 'BOOK PROFIT NOW');
+            else if (age - (activeTrade.lastRiskAt === undefined ? -999 : activeTrade.lastRiskAt) >= 30) {   // risk check: at most once per 30 seconds
+                activeTrade.lastRiskAt = age;
+                showBookPopup('loss', '⚠️ RISK CHECK', `Unrealized ${pnlHtml(pnl, pct, 'bpPnl')} · ${rem}s left.<br>Consider cutting the loss early.`, 'CLOSE POSITION');
+            }
+        }
+    }
+
+    // ---------- PAGES (golden arrows) ----------
+    let currentPage = 1;
+    const PAGE_TITLES = { 1: 'PAGE 1 OF 3 · OPTION CHAIN', 2: 'PAGE 2 OF 3 · LIVE CHART', 3: 'PAGE 3 OF 3 · CHIP STORE' };
+    function goPage(n) {
+        n = Math.max(1, Math.min(3, n)); currentPage = n;
+        [1, 2, 3].forEach(i => document.getElementById('screen' + i).classList.toggle('active-screen', i === n));
+        document.getElementById('navPrev').disabled = (n === 1);
+        document.getElementById('navNext').disabled = (n === 3);
+        document.getElementById('pageNavTitle').innerText = PAGE_TITLES[n];
+        // the chart page shows only the asset being traded; the store page shows no asset
+        document.getElementById('idxTabs').style.display = n === 1 ? 'contents' : 'none';
+        const lab = document.getElementById('idxLabel');
+        lab.style.display = n === 2 ? 'inline-block' : 'none';
+        lab.innerText = '📈 ' + indexConfigs[currentIndex].name;
+        document.querySelector('.container').classList.toggle('p2', n === 2);
+        { const wb = document.getElementById('walletBar'); (n === 2 ? document.getElementById('walletSlot') : document.getElementById('walletHome')).appendChild(wb);
+          document.getElementById('walletSlot').style.display = n === 2 ? 'contents' : 'none';
+          document.getElementById('spotPrice').style.display = n === 1 ? '' : 'none'; document.getElementById('headPnl').style.display = n === 2 ? '' : 'none'; document.getElementById('btnSquareOff').style.display = n === 2 ? '' : 'none'; document.getElementById('headBal').style.display = 'flex'; }
+        if (n === 2) { window.scrollTo(0, 0); updateActiveTradeUI(); resizeCanvases(); drawInteractiveChart(); }
+        else if (n === 1) renderOptionChain();
+        else renderStore();
+    }
+    function navPrev() { soundFx.playClick(); goPage(currentPage - 1); }
+    function navNext() { soundFx.playClick(); goPage(currentPage + 1); }
+    function anyModalOpen() { return Array.from(document.querySelectorAll('.modal-overlay')).some(m => getComputedStyle(m).display !== 'none'); }
+    document.addEventListener('keydown', e => {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || anyModalOpen()) return;
+        if (e.key === 'ArrowLeft') navPrev(); else if (e.key === 'ArrowRight') navNext();
+    });
+
+    function updateActiveTradeUI() {
+        const btn = document.getElementById('btnSquareOff'), hud = document.getElementById('expiryHudCard');
+        if (!activeTrade) {
+            document.getElementById('activePosTitle').innerText = "No position";
+            document.getElementById('holdingDisplay').innerText = "0 LOT";
+            { const lp = document.getElementById('livePnl'); lp.innerText = godSpent > 0 ? fm(-godSpent) : "V$0"; lp.style.color = godSpent > 0 ? "#f23645" : "#94a3b8"; document.getElementById('hudGodWrap').style.display = 'none'; }
+            document.getElementById('avgPriceDisplay').innerText = "Avg price: V$0";
+            btn.disabled = true; btn.style.opacity = "0.5"; hud.style.display = "none"; if (currentPage === 2) setTimeout(resizeCanvases, 0);
+            document.getElementById('selSL').value = '0'; document.getElementById('selTP').value = '0';
+            return;
+        }
+        const cfg = indexConfigs[activeTrade.index];
+        btn.disabled = false; btn.style.opacity = "1";
+        document.getElementById('activePosTitle').innerText = `${activeTrade.action} $${activeTrade.strike} ${activeTrade.type}`;
+        document.getElementById('holdingDisplay').innerText = `${activeTrade.lots.toLocaleString('en-US')} LOT`;
+        document.getElementById('avgPriceDisplay').innerText = `Avg price/lot: ${fm2(activeTrade.entryPrice * lotQty(cfg))}`;
+        document.getElementById('contractLabelMini').innerText = `${activeTrade.type} $${activeTrade.strike}`;
+        document.getElementById('selSL').value = String(activeTrade.sl || 0); document.getElementById('selTP').value = String(activeTrade.tp || 0);
+        hud.style.display = "flex";
+        if (currentPage === 2) resizeCanvases();
+    }
+
+    function renderRecent() {
+        const box = document.getElementById('recentBox'); if (!box) return;
+        const last = journal.slice(-3).reverse();
+        const rows = last.length ? last.map((j, i) => `<div class="recent-row"><span class="rn">${i + 1}</span><span class="rl">${j.label} · ${j.reason || ''}</span><span class="rp" style="color:${j.pnl >= 0 ? '#34d399' : '#f87171'};">${j.pnl >= 0 ? '+' : ''}${fm2(j.pnl)}</span></div>`).join('')
+            : '<div class="recent-row"><span class="rl" style="color:#64748b;">No games played yet. Your last 3 results appear here.</span></div>';
+        box.innerHTML = '<div class="recent-head">LAST 3 GAMES · PROFIT / LOSS</div>' + rows;
+    }
+    let lastSpotShown = 0;
+    function updateUI() {
+        const spotEl = document.getElementById('spotPrice');
+        spotEl.innerText = '$' + fp(spot); spotEl.style.color = spot >= lastSpotShown ? '#089981' : '#f23645'; lastSpotShown = spot;
+        const strip = document.getElementById('chainPosStrip');
+
+        if (activeTrade) {
+            const cfg = indexConfigs[activeTrade.index], qpl = lotQty(cfg);
+            const q = currentTradeQuote(), pnl = calcTradePnl(q.price);
+            livePnlValue = Math.max(pnl, -activeTrade.totalCost);
+            const age = q.ageSec, rem = Math.max(0, Math.ceil(T_SECONDS - age)), zone = zoneAt(age);
+            const pct = (pnl / activeTrade.totalCost) * 100;
+            const net = pnl - godSpent, netPct = (net / activeTrade.totalCost) * 100;
+            const pnlEl = document.getElementById('livePnl');
+            pnlEl.innerText = `${net >= 0 ? '+' : ''}${fm2(net)}`; pnlEl.style.color = net >= 0 ? '#089981' : '#f23645';
+            const gw = document.getElementById('hudGodWrap'); gw.style.display = godSpent > 0 ? 'flex' : 'none'; document.getElementById('hudGodVal').innerText = '-' + fm(godSpent);
+            const bpEl = document.getElementById('bpPnl'); if (bpEl) bpEl.outerHTML = pnlHtml(net, netPct, 'bpPnl');
+            updateRing(age, true);
+
+            const th = thetaEffect(age), gross = pnl + activeTrade.lots * FEE_PER_LOT, mktEff = gross - th;
+            const dEl = document.getElementById('hudDeltaVal'); dEl.innerText = `${mktEff >= 0 ? '+' : ''}${fm2(mktEff)}`; dEl.style.color = mktEff >= 0 ? '#34d399' : '#f87171';
+            const tEl = document.getElementById('hudThetaVal'); tEl.innerText = Math.abs(th) < 0.005 ? 'V$0' : `${th >= 0 ? '+' : ''}${fm2(th)}`; tEl.style.color = th >= 0 ? '#34d399' : '#f87171';
+            document.getElementById('hudPremium').innerText = fm2(q.price * qpl);
+            document.getElementById('expiryHudCard').classList.toggle('urgent', zone === 'red');
+
+            strip.style.display = 'flex';
+            document.getElementById('chainPosText').innerHTML = `<b style="color:#facc15;">${activeTrade.action} $${activeTrade.strike} ${activeTrade.type} × ${activeTrade.lots.toLocaleString('en-US')}</b> · P&L ${pnlHtml(net, netPct)} · <span style="color:${ZONE_INFO[zone].c};">${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, '0')} ${ZONE_INFO[zone].t}</span>`;
+
+            if ([10, 5, 4, 3, 2, 1].includes(rem) && lastWarnMark !== rem) { lastWarnMark = rem; soundFx.playWarn(); }
+
+            // auto exits
+            if (rem <= 0) { manualSquareOff('Settled at 0s'); return; }
+            if (activeTrade.action === 'SELL' && pnl <= -0.85 * activeTrade.totalCost) { manualSquareOff('Margin call (stop-out)'); return; }
+            if (activeTrade.sl && pct <= -activeTrade.sl) { manualSquareOff(`Stop-loss -${activeTrade.sl}%`); return; }
+            if (activeTrade.tp && pct >= activeTrade.tp) { manualSquareOff(`Target +${activeTrade.tp}%`); return; }
+
+            // pop-ups: first one at 45s, then every 10s (2 seconds each); in the red zone they become the time-decay warning (150s, 160s, 170s)
+            let na = activeTrade.nextAlertAt === undefined ? 45 : activeTrade.nextAlertAt;
+            if (age >= ZONE_RED_START && na < ZONE_RED_START) na = ZONE_RED_START;
+            // ONE profit/loss banner at 45s, then only the time-decay warnings in the red zone
+            if (age >= na) { activeTrade.nextAlertAt = na < ZONE_RED_START ? ZONE_RED_START : na + 10; fireTenSecondAlert(net, netPct, rem, zone, age); }
+        } else {
+            livePnlValue = 0; strip.style.display = 'none';
+            updateRing(0, false);
+            document.getElementById('expiryHudCard').classList.remove('urgent');
+        }
+
+        refreshOrderModalQuote();
+        const total = equity();
+        const netPnl = livePnlValue - godSpent, sg = v => (v > 0 ? '+' : '') + fm2(v), col = v => v > 0 ? '#34d399' : (v < 0 ? '#f87171' : '#94a3b8');
+        document.getElementById('wbBal').innerText = fm(availableMargin);
+        document.getElementById('wbUsed').innerText = fm(usedMargin);
+        document.getElementById('wbEq').innerText = fm(total);
+        const wt = document.getElementById('wbTrade'); wt.innerText = sg(livePnlValue); wt.style.color = col(livePnlValue);
+        const wg = document.getElementById('wbGod'); wg.innerText = godSpent > 0 ? '-' + fm(godSpent) : fm(0); wg.style.color = godSpent > 0 ? '#f87171' : '#94a3b8';
+        { const hp = document.getElementById('headPnl'); hp.innerText = sg(netPnl); hp.style.color = col(netPnl); }
+        document.getElementById('headBalVal').innerText = fm(availableMargin);
+        const wp = document.getElementById('wbPnl'); wp.innerText = sg(netPnl); wp.style.color = col(netPnl);
+        if (total >= GOD_UNLOCK_EQUITY && !isOperatorUnlocked) {
+            isOperatorUnlocked = true; saveState(); updateRewardLabels();
+            soundFx.playUnlock(); fxConfetti(160);
+            document.getElementById('godUnlockModal').style.display = 'flex';
+        }
+        const pctBar = isOperatorUnlocked ? 100 : Math.min(100, Math.max(0.5, (total / GOD_UNLOCK_EQUITY) * 100));
+        document.getElementById('optrProgressFill').style.width = pctBar + '%';
+        document.getElementById('optrProgressPct').innerText = isOperatorUnlocked ? 'GOD MODE OPEN' : pctBar.toFixed(1) + '%';
+        updateGodBar();
+    }
+
+    function applyIndexUI() {
+        document.querySelectorAll('.asset-tabs .idx-btn').forEach(b => b.classList.remove('active'));
+        const m = { BTC: 'btnBtc', ETH: 'btnEth', NASDAQ: 'btnNsdq', SPY: 'btnSpy', CRUDE: 'btnCrude', NVDA: 'btnNvda' };
+        if (m[currentIndex]) document.getElementById(m[currentIndex]).classList.add('active');
+        document.getElementById('chainTitle').innerText = `📊 ${indexConfigs[currentIndex].name} OPTION CHAIN (TAP A PRICE TO TRADE)`;
+        document.getElementById('idxLabel').innerText = '📈 ' + indexConfigs[currentIndex].name;
+    }
+    function switchIndex(idx) {
+        if (activeTrade) { showToast("Close current trade first!"); return; }
+        soundFx.playOrderBeep();
+        currentIndex = idx; renderedStrikesKey = ""; hoverIdx = hoverX = hoverY = null;
+        initCandles(); saveState(); applyIndexUI(); renderOptionChain(); updateUI();
+    }
+
+    // ---------- EXIT ----------
+    let gameExited = false;
+    function openExit() { soundFx.playClick(); document.getElementById('exitModal').style.display = 'flex'; }
+    function closeExit() { document.getElementById('exitModal').style.display = 'none'; }
+    function exitGame() {
+        saveState(); saveMarket(); saveJournal();
+        gameExited = true;
+        try { music.stop(); } catch (e) {}
+        try { if (soundFx.ctx) soundFx.ctx.suspend(); } catch (e) {}
+        document.getElementById('exitModal').style.display = 'none';
+        document.getElementById('exitScreen').style.display = 'flex';
+        // Leave completely: close the tab when the browser allows it, otherwise replace the page with a blank one.
+        try { window.open('', '_self'); window.close(); } catch (e) {}
+        setTimeout(() => { try { location.replace('about:blank'); } catch (e) { document.body.innerHTML = ''; } }, 350);
+    }
+
+    // ---------- ENGINE LOOP ----------
+    function engineTick() {
+        if (gameExited) return;
+        const nowP = performance.now(); let dt = nowP - lastPerf; lastPerf = nowP;
+        if (!(dt > 0)) dt = TICK_MS;
+        dt = Math.min(dt, 400);                 // a hidden tab slows the game instead of burning contract time
+        if (stepEngine(dt)) { saveState(); saveMarket(); }
+        if (currentPage === 2) drawInteractiveChart(); else if (currentPage === 1) renderOptionChain();
+        updateUI();
+    }
+
+    // ---------- HEARTBEAT (the running sound of a game) ----------
+    // A "lub-dub" that speeds up as the game goes on: calm in the green zone, racing in the yellow, pounding in the red.
+    // Every beat also pulses the timer ring and the chart frame (and buzzes a phone briefly).
+    function heartbeatBpm(age) {
+        if (age < ZONE_GREEN_S) return 64 + 16 * (age / ZONE_GREEN_S);                                   // 64 -> 80
+        if (age < ZONE_RED_START) return 84 + 36 * ((age - ZONE_GREEN_S) / (ZONE_RED_START - ZONE_GREEN_S)); // 84 -> 120
+        return 132 + 40 * Math.min(1, (age - ZONE_RED_START) / DECAY_S);                                 // 132 -> 172
+    }
+    function pulseVisuals(red) {
+        const ring = document.getElementById('roundTimer'), frame = document.querySelector('.canvas-wrap');
+        [ring, frame].forEach(el => { if (!el) return; el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); });
+        if (frame) frame.classList.toggle('beat-red', !!red);
+        try { if (navigator.vibrate) navigator.vibrate(red ? [45, 70, 35] : [25]); } catch (e) {}
+    }
+    // the soundtrack calls this on every kick (the heartbeat) so the ring and chart frame pulse exactly with the music
+    music.onBeat = lvl => { if (activeTrade && currentPage === 2) pulseVisuals(lvl === 2); };
+    music.getState = () => activeTrade ? { mode: 'game', age: Math.min(T_SECONDS, activeTrade.ageMs / 1000) } : { mode: 'idle', age: 0 };
+    // when sound is muted the music is silent, so the visual heartbeat keeps its own timing
+    function heartbeatLoop() {
+        let next = 700;
+        if (gameExited) return;
+        if (activeTrade && currentPage === 2) {
+            const age = activeTrade.ageMs / 1000;
+            next = 60000 / heartbeatBpm(age);
+            if (soundFx.muted) pulseVisuals(age >= ZONE_RED_START);
+        }
+        setTimeout(heartbeatLoop, next);
+    }
+
+    // ---------- STARTUP ----------
+    if (!loadMarket()) initCandles();
+    applyIndexUI(); refreshMuteBtn();
+    document.getElementById('selSL').value = '0';
+    document.getElementById('selTP').value = '0';
+    renderOptionChain(); renderStore(); renderRecent(); updateRewardLabels(); updateActiveTradeUI(); updateUI();
+    goPage(activeTrade ? 2 : 1);
+    lastPerf = performance.now();
+    setInterval(engineTick, TICK_MS);
+    setTimeout(heartbeatLoop, 1000);
+    setInterval(updateRewardLabels, 1000);
+    window.addEventListener('pagehide', () => { if (!gameExited) { saveState(); saveMarket(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { saveState(); saveMarket(); } });
+</script>
+</body>
+</html>
